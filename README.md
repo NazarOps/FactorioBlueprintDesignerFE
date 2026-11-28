@@ -3,6 +3,12 @@
        alt="Factorio Blueprint Maker"
        width="500" />
 </p>
+<p align="center">
+  <a href="https://github.com/NazarOps/FactorioBlueprintDesignerFE/actions/workflows/frontend-ci.yml">
+    <img src="https://github.com/NazarOps/FactorioBlueprintDesignerFE/actions/workflows/frontend-ci.yml/badge.svg?branch=master"
+         alt="Frontend CI" />
+  </a>
+</p>
 A browser-based blueprint editor for Factorio, designed to let players create, edit, and manage factory layouts without launching the game.
 
 Built with React, TypeScript, PixiJS, Zustand, and Tailwind CSS, the application provides an interactive grid-based editor with automatic local persistence through IndexedDB.
@@ -52,6 +58,7 @@ No account or backend connection is required for local editing.
 | fake-indexeddb | IndexedDB integration testing |
 | Playwright | End-to-end and browser testing |
 | ESLint | Static code analysis |
+| GitHub Actions | Automated continuous integration |
 
 React Testing Library is also designated as part of the project's testing strategy for React component behavior.
 
@@ -83,7 +90,7 @@ The architecture aims to keep editor domain logic independent of React and PixiJ
 
 ### Prerequisites
 
-- Node.js and npm.
+- Node.js 24 LTS (recommended) and npm.
 - A current desktop browser with WebGL and IndexedDB enabled.
 
 ### Installation
@@ -202,6 +209,23 @@ See the [Testing Documentation](docs/tests/README.md) for testing standards, org
 
 Detailed validation results are maintained in [PROGRESS.md](PROGRESS.md).
 
+### Continuous Integration
+
+GitHub Actions automatically validates changes pushed to `master` and pull requests targeting `master`.
+
+The CI pipeline performs:
+
+- Dependency installation with npm caching.
+- ESLint static analysis.
+- Unit and integration testing with Vitest.
+- Production build verification.
+- End-to-end browser testing with Playwright.
+- Diagnostic artifact collection when validation fails.
+
+The workflow runs on Ubuntu using Node.js 24 and supports manual execution.
+
+Original Factorio sprite collections are not required for automated validation.
+
 ## Roadmap
 
 ### Milestone 1 — Interactive Editor and Local Persistence
@@ -214,7 +238,8 @@ Detailed validation results are maintained in [PROGRESS.md](PROGRESS.md).
 - [x] Automatic IndexedDB persistence.
 - [x] Blueprint restoration.
 - [x] Initial automated unit, integration, and browser tests.
-- [ ] Complete application routing and CI.
+- [x] Configure frontend continuous integration.
+- [ ] Complete application routing.
 - [ ] Complete remaining storage behavior improvements.
 - [ ] Confirm supported Factorio prototypes and browser compatibility.
 - [ ] Complete accessibility and performance verification.
