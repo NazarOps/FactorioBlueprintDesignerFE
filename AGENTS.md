@@ -18,21 +18,15 @@ Reference the relevant frontend issues in implementation commits, PR description
 
 Keep `PROGRESS.md` current with implemented behavior, linked issues, actual validation results, remaining acceptance gaps and blockers. Make small, focused, well-documented Conventional Commits rather than one large implementation commit.
 
+## GitHub Access Fallback
+
+If GitHub access or authentication is unavailable, document the limitation and continue using the local requirements document, existing issue references, and PROGRESS.md where sufficient context exists. Do not invent issue numbers, issue contents, or claim that remote issues have been reviewed or updated.
+
 ## Project Structure & Module Organization
 
 This Factorio Blueprint Designer frontend currently uses React, TypeScript, and Vite. `src/main.tsx` mounts `src/App.tsx`; styles live in `src/index.css` and `src/App.css`. Bundled images belong in `src/assets/`; static files belong in `public/`. Build output goes to ignored `dist/`.
 
 Read [Coding Standards](docs/coding-standards/README.md), [Project Structure](docs/project-structure/README.md), and [Tech Stack](docs/tech-stack/README.md) before implementing features. The planned layout uses `src/app/` for composition, `src/features/{blueprints,editor,factorio}/` for capabilities, and `src/shared/` for reused, domain-independent code. Create folders as needed. Keep rendering, domain logic, persistence, and serialization separate; shared modules must not import features.
-
-## Build, Test, and Development Commands
-
-- `npm ci`: install dependencies from `package-lock.json`.
-- `npm run dev`: start Vite with hot module replacement.
-- `npm run lint`: run ESLint's TypeScript, React Hooks, and React Refresh checks.
-- `npm run build`: run TypeScript project checks, then generate the production bundle.
-- `npm run preview`: serve the built bundle locally.
-
-Run lint and build before submitting changes. No automated formatter is configured.
 
 ## Coding Style & Naming Conventions
 
@@ -42,7 +36,44 @@ Name components/files `PascalCase`, hooks `usePascalCase`, functions/variables `
 
 ## Testing Guidelines
 
-No tests, test runner, `test` script, or coverage threshold currently exist. Introduce appropriate tooling with behavior that needs it; Vitest, React Testing Library, and Playwright are documented candidates. Colocate `*.test.ts`/`*.test.tsx` files with implementations. Prioritize placement/rotation, serialization round trips, persistence ordering, and user-visible interactions; verify rendering and pointer behavior in a real browser.
+Automated testing is an integral part of frontend development. Implement appropriate automated tests alongside new functionality and bug fixes.
+
+Read [Testing Overview](docs/tests/README.md) before implementing or modifying application behavior.
+
+Follow the general testing requirements:
+
+- [Testing Standards](docs/tests/testing-standards.md)
+- [Test Organization](docs/tests/test-organization.md)
+- [Validation Requirements](docs/tests/validation-requirements.md)
+
+Read the specialized testing documentation relevant to the current task:
+
+- [Unit Testing](docs/tests/unit-testing.md)
+- [Integration Testing](docs/tests/integration-testing.md)
+- [End-to-End Testing](docs/tests/end-to-end-testing.md)
+- [Visual Regression and Performance Testing](docs/tests/visual-regression-and-performance-testing.md)
+
+Load specialized testing documentation selectively according to the affected functionality. Read multiple documents when a change affects multiple testing areas. Avoid loading unrelated documentation unnecessarily.
+
+Use Vitest, React Testing Library, fake-indexeddb, and Playwright as the designated testing stack.
+
+Follow the validation requirements before submitting changes. Record actual validation results, unverified behavior, and blockers in `PROGRESS.md`.
+
+Follow the V1 requirements document for milestone scope, priorities, and release acceptance criteria.
+
+## Build, Test, and Development Commands
+
+- `npm ci`: install dependencies from `package-lock.json`.
+- `npm run dev`: start Vite with hot module replacement.
+- `npm run lint`: run ESLint's TypeScript, React Hooks, and React Refresh checks.
+- `npm run build`: run TypeScript project checks, then generate the production bundle.
+- `npm run preview`: serve the built bundle locally.
+
+Consult `package.json` for available testing commands and [Validation Requirements](docs/tests/validation-requirements.md) for mandatory validation checks.
+
+Run lint, build, and relevant automated tests before submitting changes.
+
+No automated formatter is currently configured.
 
 ## Commit & Pull Request Guidelines
 
