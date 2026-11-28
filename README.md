@@ -1,96 +1,293 @@
-# Factorio Blueprint Designer
+<p align="center">
+  <img src="public/branding/logo.png"
+       alt="Factorio Blueprint Maker"
+       width="500" />
+</p>
 
-A first draft of the guest frontend editor, built with React, TypeScript, PixiJS, Zustand and Tailwind CSS. Blueprints save automatically to IndexedDB in the current browser; no account or backend is required.
+<h1 align="center">Factorio Blueprint Maker</h1>
 
-![Editor draft with entity palette, grid workspace and inspector](docs/screenshots/editor-draft.png)
+A browser-based blueprint editor for Factorio, designed to let players create, edit, and manage factory layouts without launching the game.
 
-## Current status
+Built with React, TypeScript, PixiJS, Zustand, and Tailwind CSS, the application provides an interactive grid-based editor with automatic local persistence through IndexedDB.
 
-The Milestone 1 editor draft includes entity editing, multiple local blueprints and automatic IndexedDB saves. The latest implementation validation passed lint, the production build, 8 unit/storage tests and 6 Chromium browser workflows, including browser restart and offline editing. Full milestone acceptance remains tracked in [#27](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/27).
+No account or backend connection is required for local editing.
 
-| Remaining work | Tracking |
+![Editor preview](docs/screenshots/editor-draft.png)
+
+> **Development status:** Milestone 1 is in active development, with core editor functionality and local persistence implemented. Full milestone acceptance is pending. Factorio blueprint import and export are planned for Milestone 2.
+
+## Features
+
+### Blueprint Editor
+
+- Interactive grid-based workspace.
+- Searchable and categorized entity palette.
+- Entity placement, selection, movement, rotation, and removal.
+- Grid snapping and collision detection.
+- Placement previews with visual validation feedback.
+- Undo and redo functionality.
+- Camera panning, zooming, and layout fitting.
+- Entity inspector.
+- Keyboard shortcuts.
+
+### Blueprint Management
+
+- Create and manage multiple blueprints.
+- Rename, reopen, and delete existing blueprints.
+- Automatic local saving through IndexedDB.
+- Restore saved blueprints after browser reload or closure.
+- Storage error handling and retry functionality.
+- Offline editing after the application has loaded.
+- Anonymous usage without registration.
+
+## Tech Stack
+
+| Technology | Purpose |
 | --- | --- |
-| Confirm the prototype list, Factorio version and desktop browser matrix | [#7](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/7) |
-| Complete application routing and CI; measure representative performance | [#8](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/8), [#17](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/17) |
-| Wait for storage confirmation before removing deleted blueprints from the library UI | [#24](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/24) |
-| Complete accessibility and Milestone 1 acceptance checks | [#26](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/26), [#27](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/27) |
-| Implement and verify Factorio blueprint-string import/export for Milestone 2 | [#18](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/18), [#19](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/19), [#20](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/20), [#28](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/28), [#29](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/29) |
+| React | User interface |
+| TypeScript | Type-safe application and domain logic |
+| Vite | Development server and build tooling |
+| PixiJS | Interactive canvas and entity rendering |
+| Zustand | Application state management |
+| Tailwind CSS | User interface styling |
+| IndexedDB | Local blueprint persistence |
+| Vitest | Unit and integration testing |
+| fake-indexeddb | IndexedDB integration testing |
+| Playwright | End-to-end and browser testing |
+| ESLint | Static code analysis |
 
-These are open acceptance gaps, not a claim that V1 is release-ready. [PROGRESS.md](PROGRESS.md) records detailed evidence and the commit-to-issue mapping.
+React Testing Library is also designated as part of the project's testing strategy for React component behavior.
 
-## Run locally
+## Architecture
+
+The frontend follows a feature-oriented architecture inspired by Vertical Slice Architecture, with clear boundaries between rendering, domain logic, state management, and persistence.
+
+```text
+src/
+├── app/
+├── features/
+│   ├── blueprints/
+│   └── editor/
+└── shared/
+```
+
+| Module | Responsibility |
+| --- | --- |
+| `app/` | Application composition and initialization |
+| `features/editor/` | Editor commands, interactions, and rendering |
+| `features/blueprints/` | Blueprint models, management, and persistence |
+| `shared/` | Reusable components and domain-independent infrastructure |
+
+Factorio blueprint serialization will be introduced within its own feature boundary during Milestone 2.
+
+The architecture aims to keep editor domain logic independent of React and PixiJS wherever practical, improving maintainability and testability.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js and npm.
+- A current desktop browser with WebGL and IndexedDB enabled.
+
+### Installation
+
+Clone the repository and install its dependencies:
 
 ```sh
+git clone https://github.com/NazarOps/FactorioBlueprintDesignerFE.git
+cd FactorioBlueprintDesignerFE
 npm ci
+```
+
+Start the development server:
+
+```sh
 npm run dev
 ```
 
-Use a current desktop browser with WebGL and IndexedDB enabled. The interface is designed for desktop editing; the full inspector appears at widths of 1280px and above.
+### Factorio Assets
 
-## Editing
+Original Factorio assets can optionally be provided locally under:
 
-- Choose an entity from the palette and click the grid to place it. Search or filter the palette by category.
-- Select an entity and drag to move it. Overlapping footprints are rejected; placement previews turn red when blocked.
-- Use the toolbar or keyboard to rotate, remove, undo and redo. The inspector also lists placed entities for keyboard selection.
-- Create, reopen, rename and delete blueprints from the local library. Deleting a blueprint requires confirmation.
-- Wait for **All changes saved** before closing. Save errors preserve the in-memory draft and offer **Retry storage**.
+```text
+public/assets/factorio/item/
+```
+
+Original game sprite collections are excluded from version control.
+
+The editor provides schematic fallbacks when original assets are unavailable. No original game sprite collections are downloaded from remote services by the application.
+
+## Keyboard Shortcuts
 
 | Action | Shortcut |
 | --- | --- |
 | Select / Place | V / B |
 | Erase / Pan | E / H |
 | Rotate clockwise | R |
-| Remove selected | Delete / Backspace |
-| Undo / Redo | Ctrl/Command Z / Ctrl/Command Shift Z |
-| Pan | Hold Space and drag on the grid, middle-drag, or use Pan |
-| Zoom | Mouse wheel or view buttons |
+| Remove selected entity | Delete / Backspace |
+| Undo | Ctrl/Command + Z |
+| Redo | Ctrl/Command + Shift + Z |
+| Pan | Space + Drag / Middle mouse drag |
+| Zoom | Mouse wheel |
 | Fit layout | Home |
-| Deselect / cancel drag | Escape |
-| Move selected by one tile | Arrow keys with the grid focused |
+| Deselect / Cancel drag | Escape |
+| Move selected entity | Arrow keys with grid focused |
 
-Shortcuts do not intercept typing in forms. Undo history lasts for the current editing session/document; saved entity data survives reload and browser closure.
+Keyboard shortcuts do not interfere with typing in form fields.
 
-## Draft scope and storage
+## Local Persistence
 
-The provisional palette includes transport belts, fast transport belts, inserters, fast inserters, assembling machine 1, stone furnaces, wooden chests, steel chests and small electric poles. Positions use integer tile coordinates at the top-left of each footprint; cardinal directions are internal editor values, not Factorio serialized directions.
+Blueprints are automatically saved to IndexedDB within the current browser.
 
-Original game assets may be provided locally under ignored `public/assets/factorio/item/`. They are optional: the palette and grid use schematic fallbacks without them. Assets are never downloaded from a remote service by the app.
+- Saved blueprints survive page reloads and browser closure.
+- No account or backend connection is required.
+- Storage is isolated to the current browser and application origin.
+- Clearing browser site data permanently removes locally stored blueprints.
+- Concurrent editing across multiple browser tabs is not currently synchronized.
+- Undo and redo history is limited to the current editing session.
 
-Storage is local to this browser and origin. Clearing site data removes blueprints. Use a single editing tab: this draft does not synchronize concurrent tab edits. There is no cloud backup. Editing works without a network connection once the app has loaded; a service worker for offline first-load is outside this draft.
+Wait for **All changes saved** before closing the application. If a storage operation fails, the in-memory draft is preserved and a retry option is provided.
 
-Factorio blueprint-string import/export is **not implemented**. This delivers the editor draft around Milestone 1; full V1 also requires Milestone 2 and confirmed game compatibility. Exact prototype compatibility, browser support and performance limits remain open decisions.
+Cloud backup and cross-device synchronization are not currently available.
 
-## Validation
+## Testing and Validation
+
+The project follows a structured testing strategy covering domain logic, module integration, and browser behavior, with visual regression and performance testing planned for further development.
+
+### Available Validation Commands
+
+Run static code analysis:
 
 ```sh
 npm run lint
+```
+
+Verify the production build:
+
+```sh
 npm run build
+```
+
+Run unit and integration tests:
+
+```sh
 npm test
+```
+
+### End-to-End Testing
+
+Install the required Chromium browser:
+
+```sh
 npx playwright install chromium
+```
+
+Run browser tests:
+
+```sh
 npm run test:e2e
 ```
 
-Vitest covers domain commands and IndexedDB persistence using fake-indexeddb. Playwright exercises the actual canvas, browser storage, reload/reopen, offline edits, save failure/retry, asset fallback, zoom and browser restart. Browser tests start a Vite server at `127.0.0.1:5174`; traces and screenshots go to ignored `test-results/`. On Windows with PowerShell execution policies, invoke `npm.cmd` / `npx.cmd`.
+Current automated tests cover:
 
-## Project guidance
+- Editor commands and domain logic.
+- IndexedDB persistence.
+- Canvas interactions.
+- Blueprint restoration.
+- Offline editing.
+- Storage failure recovery.
+- Asset fallbacks.
+- Browser restart behavior.
 
-- [V1 requirements](docs/Factorio_Blueprint_Designer_V1_Requirements.md)
-- [Progress and validation log](PROGRESS.md)
-- [Coding standards](docs/coding-standards/README.md)
-- [Project structure](docs/project-structure/README.md)
-- [Tech stack](docs/tech-stack/README.md)
-- [Repository instructions](AGENTS.md)
-- [Frontend issue tracker](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues)
+Visual regression and performance testing will be expanded as the editor matures.
 
-`src/app/` composes the UI; `features/editor/` owns commands and rendering; `features/blueprints/` owns document models, management UI and persistence; `shared/` supplies database plumbing and reusable controls. Future Factorio serialization belongs in its own feature boundary.
+See the [Testing Documentation](docs/tests/README.md) for testing standards, organization, and validation requirements.
 
-## Contributing and issue references
+Detailed validation results are maintained in [PROGRESS.md](PROGRESS.md).
 
-Read the V1 requirements and relevant frontend issues before implementation, including their acceptance criteria and dependencies. The requirements document and explicit scope decisions govern the work.
+## Roadmap
 
-- Reuse existing issues. When agreed requirements change and the new scope is not already tracked, create an issue before implementation with the reason, requirement IDs, acceptance criteria, dependencies and verification plan.
-- Make small, focused Conventional Commits and reference matching issues in their bodies, for example `Refs: #11, #13`. Use `Closes #N` only after the entire issue's acceptance criteria are implemented and verified.
-- Keep `PROGRESS.md` current with behavior, issue references, validation results and remaining gaps. PRs should link issues, explain the resulting behavior and include screenshots for UI changes.
-- Run lint, build and the tests relevant to the change. Record actual results and any verification limits.
+### Milestone 1 — Interactive Editor and Local Persistence
 
-The complete workflow is defined in [AGENTS.md](AGENTS.md).
+**Status: In progress**
+
+- [x] Interactive grid-based editor.
+- [x] Entity placement, movement, rotation, and removal.
+- [x] Blueprint library.
+- [x] Automatic IndexedDB persistence.
+- [x] Blueprint restoration.
+- [x] Initial automated unit, integration, and browser tests.
+- [ ] Complete application routing and CI.
+- [ ] Complete remaining storage behavior improvements.
+- [ ] Confirm supported Factorio prototypes and browser compatibility.
+- [ ] Complete accessibility and performance verification.
+- [ ] Satisfy all milestone acceptance criteria.
+
+### Milestone 2 — Factorio Compatibility
+
+**Status: Planned**
+
+- [ ] Factorio blueprint-string decoding.
+- [ ] Blueprint import.
+- [ ] Factorio blueprint-string encoding.
+- [ ] Blueprint export.
+- [ ] Blueprint validation.
+- [ ] Compatibility verification against Factorio.
+
+### Future Development — Post-V1
+
+Potential future capabilities include:
+
+- User accounts and authentication.
+- Cloud blueprint storage.
+- Cross-device synchronization.
+- Expanded entity support.
+- Mobile support.
+
+Future capabilities are outside the baseline V1 scope.
+
+## Current Limitations
+
+- Factorio blueprint import and export are not yet implemented.
+- The supported entity palette is provisional.
+- Exact Factorio version compatibility remains unconfirmed.
+- Desktop browser compatibility and performance limits remain under evaluation.
+- Offline editing requires the application to have loaded previously.
+- The interface is currently designed for desktop editing.
+
+See the [V1 Requirements](docs/Factorio_Blueprint_Designer_V1_Requirements.md) and [GitHub Issues](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues) for detailed scope and remaining work.
+
+## Documentation
+
+| Document | Description |
+| --- | --- |
+| [V1 Requirements](docs/Factorio_Blueprint_Designer_V1_Requirements.md) | Project scope, milestones, and acceptance criteria |
+| [Coding Standards](docs/coding-standards/README.md) | Development conventions |
+| [Project Structure](docs/project-structure/README.md) | Architecture and module organization |
+| [Tech Stack](docs/tech-stack/README.md) | Technology decisions |
+| [Testing Documentation](docs/tests/README.md) | Testing strategy and validation standards |
+| [Progress Log](PROGRESS.md) | Implementation progress and validation results |
+| [Repository Guidelines](AGENTS.md) | Repository development instructions |
+| [Issue Tracker](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues) | Planned work, improvements, and bug reports |
+
+## Contributing
+
+Development follows a requirements-driven and issue-based workflow.
+
+Contributors should review the project requirements, relevant GitHub issues, coding standards, and testing documentation before implementing changes.
+
+Changes should use focused Conventional Commits, reference relevant issues, and include appropriate automated validation.
+
+See [AGENTS.md](AGENTS.md) for the complete development workflow.
+
+## Disclaimer and Asset Attribution
+
+Factorio Blueprint Maker is an unofficial, free, non-commercial fan project.
+
+Factorio, its logo, and associated game artwork are the property of Wube Software Ltd.
+
+Permission has been granted by Wube Software for the use of original Factorio sprites within the free, non-commercial web editor.
+
+Original game sprite collections are excluded from this repository. The project's branding incorporates the Factorio logo.
+
+This project is not affiliated with or endorsed by Wube Software Ltd.
