@@ -3,9 +3,6 @@
        alt="Factorio Blueprint Maker"
        width="500" />
 </p>
-
-<h1 align="center">Factorio Blueprint Maker</h1>
-
 A browser-based blueprint editor for Factorio, designed to let players create, edit, and manage factory layouts without launching the game.
 
 Built with React, TypeScript, PixiJS, Zustand, and Tailwind CSS, the application provides an interactive grid-based editor with automatic local persistence through IndexedDB.
