@@ -225,3 +225,9 @@ Branch: `feat/8-welcome-guest-routing`, created from refreshed `origin/master` a
 - No implementation blocker remains for #8 in the tested Chromium/Vite environment. Review/merge remains outstanding; #8 must not be moved to Done before merge and acceptance. PR and final board verification are recorded in the follow-up below.
 - Browser engines beyond Chromium and an external production host remain unverified. Production hosting must route application/deep-link URLs to `index.html` while serving assets normally. No deployment or PWA/offline first-load support is added. Local data remains subject to site-data deletion, and concurrent-tab synchronization remains deferred.
 - The broader Milestone 1 acceptance work (#27), compatibility/browser decisions (#7), and Milestone 2 remain separate open work; this task does not declare V1 complete.
+
+### Documentation and screenshot follow-up
+
+- Updated README features/roadmap, architecture, tech-stack and testing guides to describe the implemented routes, navigation protection, designated component tooling, actual CI commands and production SPA fallback. Filled AGENTS.md's project placeholders with the verified existing Frontend issues project #11.
+- Reviewed and included [desktop welcome](docs/screenshots/welcome-screen.png), [small welcome](docs/screenshots/welcome-screen-small.png), and [navigation storage failure](docs/screenshots/navigation-save-error.png) captures from the passing browser suite. Test palette icons use distributable synthetic sprites; original Factorio assets remain ignored. The screenshots verify the layout and messaging, not a new performance or visual-regression threshold.
+- Implementation commit: `ed53650` — `feat(client): add durable guest routing and welcome screen` (Refs: #8). Final staged whitespace checks passed; the only source edit after the successful suites removed an extra blank line at EOF.

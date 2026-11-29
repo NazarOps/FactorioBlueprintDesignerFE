@@ -29,9 +29,9 @@ Issue references in commits and pull requests do not replace project board statu
 Use the following GitHub Project for all frontend issue tracking and status management:
 
 - **Owner:** `NazarOps`
-- **Project number:** `<project-number>`
-- **Project name:** `<project-name>`
-- **Project URL:** `<project-url>`
+- **Project number:** `11`
+- **Project name:** `Frontend issues`
+- **Project URL:** `https://github.com/users/NazarOps/projects/11`
 - **Status field:** `Status`
 
 Always target this project when adding issues or updating their statuses. Do not create a new project or modify unrelated project boards.

@@ -43,11 +43,25 @@ No account or backend connection is required for local editing.
 - Offline editing after the application has loaded.
 - Anonymous usage without registration.
 
+### Welcome and navigation
+
+- Welcome screen at `/` with the FBM logo and **Continue as Guest**.
+- Login and Register are disabled placeholders for after V1.
+- Guest editor at `/editor`, with the existing progress screen, sprite cache and saved workspace restoration.
+- Client-side navigation, browser history and refresh preserve local blueprints.
+- Navigation waits for pending saves and protects unapplied rename text. Failed saves keep the draft visible with options to stay or retry before continuing; closing or reloading with unsaved changes requests browser confirmation.
+- Unknown routes offer links back to welcome or the editor; route errors provide a welcome recovery link.
+
+Production hosting must serve `index.html` for application URLs such as `/editor` and unknown paths, while serving assets normally. Vite development and preview servers provide this SPA fallback. A loaded session can navigate and edit offline; offline first-load support is outside V1.
+
+Screenshots: [welcome](docs/screenshots/welcome-screen.png), [small welcome layout](docs/screenshots/welcome-screen-small.png), [save failure during navigation](docs/screenshots/navigation-save-error.png).
+
 ## Tech Stack
 
 | Technology | Purpose |
 | --- | --- |
 | React | User interface |
+| React Router | Guest application routes and navigation protection |
 | TypeScript | Type-safe application and domain logic |
 | Vite | Development server and build tooling |
 | PixiJS | Interactive canvas and entity rendering |
@@ -60,7 +74,7 @@ No account or backend connection is required for local editing.
 | ESLint | Static code analysis |
 | GitHub Actions | Automated continuous integration |
 
-React Testing Library is also designated as part of the project's testing strategy for React component behavior.
+React Testing Library and user-event run component interaction checks in jsdom through Vitest.
 
 ## Architecture
 
@@ -245,7 +259,7 @@ Original Factorio sprite collections are not required for automated validation.
 - [x] Blueprint restoration.
 - [x] Initial automated unit, integration, and browser tests.
 - [x] Configure frontend continuous integration.
-- [ ] Implement application routing and welcome screen with guest access.
+- [x] Implement application routing and welcome screen with guest access (#8).
 - [ ] Complete remaining storage behavior improvements.
 - [ ] Confirm supported Factorio prototypes and browser compatibility.
 - [ ] Complete accessibility and performance verification.
