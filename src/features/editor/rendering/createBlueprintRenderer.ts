@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Graphics, Point, Sprite, Texture } from 'pixi.js'
 import type { Entity } from '../../blueprints'
-import { ENTITY_CATALOG } from '../domain/entityCatalog'
+import { ENTITY_CATALOG, entitySpriteUrl } from '../domain/entityCatalog'
 import { canPlace, containsTile, footprint } from '../domain/placement'
 import { directionForPrototype } from '../domain/rotation'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
@@ -267,8 +267,8 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   fit()
 
   // These optional, ignored game assets are never required for editing/offline use.
-  for (const prototype of Object.keys(ENTITY_CATALOG)) {
-    void Assets.load<Texture>(`${import.meta.env.BASE_URL}assets/factorio/item/${prototype}.png`)
+  for (const prototype of Object.keys(ENTITY_CATALOG) as Entity['prototype'][]) {
+    void Assets.load<Texture>(entitySpriteUrl(prototype))
       .then((texture) => { if (!disposed) { textures.set(prototype, texture); draw() } })
       .catch(() => undefined)
   }

@@ -1,6 +1,7 @@
 import { Icon } from '../../../shared/ui/Icon'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
 import { DIRECTIONS, ENTITY_CATALOG } from '../domain/entityCatalog'
+import { footprint } from '../domain/placement'
 import { EntityIcon } from './EntityIcon'
 
 export const EntityInspector = () => {
@@ -8,6 +9,7 @@ export const EntityInspector = () => {
   const entities = activeBlueprint(state)?.entities ?? []
   const entity = entities.find((item) => item.id === state.selectedId)
   const definition = entity ? ENTITY_CATALOG[entity.prototype] : null
+  const size = entity ? footprint(entity) : null
   return (
     <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto border-l border-line bg-panel xl:flex" aria-label="Entity inspector">
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-5 text-sm font-semibold"><Icon name="chip" /> Inspector</div>
@@ -19,12 +21,14 @@ export const EntityInspector = () => {
           <dl className="my-6 grid grid-cols-2 gap-y-4 text-sm">
             <dt className="text-muted">Position</dt><dd className="font-mono">{entity.x}, {entity.y}</dd>
             <dt className="text-muted">Direction</dt><dd>{definition.rotatable ? DIRECTIONS[entity.direction] : 'Not applicable'}</dd>
-            <dt className="text-muted">Footprint</dt><dd>{definition.width} × {definition.height}</dd>
+            <dt className="text-muted">Footprint</dt><dd>{size?.width} × {size?.height}</dd>
           </dl>
           <p className="mb-3 text-xs text-muted">Drag on the grid, or focus the grid and use arrow keys to move one tile.</p>
           {!definition.rotatable && <p className="mb-3 text-xs text-muted">{entity.prototype === 'assembling-machine-1'
             ? 'Assembling machine 1 has no fluid connections and cannot rotate.'
-            : 'This entity has no rotatable orientation.'}</p>}
+            : ['assembling-machine-2', 'assembling-machine-3', 'biochamber', 'foundry', 'electromagnetic-plant', 'cryogenic-plant'].includes(entity.prototype)
+              ? 'Fluid connection rotation requires a fluid recipe. Recipe configuration is not available in this editor.'
+              : 'This entity has no rotatable orientation in this editor.'}</p>}
           <div className="grid gap-2">
             <button disabled={!definition.rotatable} className="flex items-center justify-center gap-2 border border-line bg-raised px-3 py-2 text-sm hover:border-accent/50 disabled:opacity-30" onClick={state.rotate}><Icon name="rotate" /> Rotate clockwise</button>
             <button className="flex items-center justify-center gap-2 border border-line px-3 py-2 text-sm text-red-300 hover:bg-red-400/10" onClick={() => state.remove()}><Icon name="trash" /> Remove entity</button>
@@ -42,7 +46,7 @@ export const EntityInspector = () => {
           </button></li>)}
         </ul>
       </div>
-      <div className="mt-auto border-t border-line p-5 text-xs leading-relaxed text-muted">Draft entity scope. Advanced settings, power networks and production simulation are outside this editor draft.</div>
+      <div className="mt-auto border-t border-line p-5 text-xs leading-relaxed text-muted">Layout planning only. Terrain, fluid and belt connections, recipes, circuits and power networks are not simulated. Rails and vehicles are deferred.</div>
     </aside>
   )
 }

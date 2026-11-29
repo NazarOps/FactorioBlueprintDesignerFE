@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
+import { PROTOTYPES } from '../src/features/blueprints/entityDefinitions.js'
 
 const start = async (page: Page) => {
   await page.goto('/')
@@ -20,6 +21,75 @@ const clickTile = async (page: Page, x: number, y: number) => {
   const point = await tilePoint(page, x, y)
   await page.mouse.click(point.x, point.y)
 }
+
+test('expanded palette supports categories, prototype search, rectangular rotation and persisted new buildings', async ({ page }) => {
+  await start(page)
+  const palette = page.getByRole('region', { name: 'Entity palette' })
+  const search = page.getByRole('textbox', { name: 'Search entities' })
+  await expect(palette).toContainText(`${PROTOTYPES.length} types`)
+  await expect(palette.getByRole('button').filter({ hasText: /tiles$/ })).toHaveCount(PROTOTYPES.length)
+
+  await palette.getByRole('button', { name: 'Production', exact: true }).click()
+  await search.fill('assembling-machine-3')
+  const assembler = palette.getByRole('button', { name: 'Assembling machine 3 3 × 3 tiles', exact: true })
+  await assembler.focus()
+  await page.keyboard.press('Enter')
+  await expect(assembler).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Rotate clockwise (R)', exact: true })).toBeDisabled()
+  await clickTile(page, -4, -2)
+  await entityCount(page, 1)
+
+  await palette.getByRole('button', { name: 'Fluids', exact: true }).click()
+  await expect(palette).toContainText('No matching entities')
+  await search.fill('  PUMP  ')
+  await palette.getByRole('button', { name: 'Pump 1 × 2 tiles', exact: true }).click()
+  await page.getByRole('button', { name: 'Rotate clockwise (R)', exact: true }).click()
+  await clickTile(page, 0, 0)
+  await entityCount(page, 2)
+
+  await search.fill('')
+  await palette.getByRole('button', { name: 'Space', exact: true }).click()
+  await expect(palette.getByRole('button', { name: 'Thruster 4 × 5 tiles', exact: true })).toBeVisible()
+  await palette.getByRole('button', { name: 'Sandbox', exact: true }).click()
+  await expect(palette).toContainText('availability in normal gameplay varies')
+  await palette.getByRole('button', { name: 'All entities', exact: true }).click()
+  await search.fill('rail-signal')
+  await expect(palette).toContainText('No matching entities')
+  await search.fill('locomotive')
+  await expect(palette).toContainText('No matching entities')
+  await search.fill('turbo')
+  await expect(palette.getByRole('button').filter({ hasText: /tiles$/ })).toHaveCount(4)
+  await saved(page)
+  await page.reload()
+  await expect(page.locator('canvas')).toBeVisible()
+  await entityCount(page, 2)
+  await page.getByLabel('Placed entities').getByRole('button').nth(0).click()
+  await expect(page.getByLabel('Entity inspector')).toContainText('Assembling machine 3')
+  await expect(page.getByLabel('Entity inspector')).toContainText('Fluid connection rotation requires a fluid recipe')
+  await page.getByLabel('Placed entities').getByRole('button').nth(1).click()
+  await expect(page.getByLabel('Entity inspector')).toContainText('East')
+  await expect(page.getByLabel('Entity inspector')).toContainText('Footprint2 × 1')
+  await page.getByRole('textbox', { name: 'Search entities' }).fill('assembling')
+  await page.screenshot({ path: 'test-results/expanded-entity-palette.png', fullPage: true })
+})
+
+test('new buildings remain editable when their local sprites are unavailable', async ({ page }) => {
+  await page.route('**/assets/factorio/**', (route) => route.abort())
+  await start(page)
+  await page.getByRole('textbox', { name: 'Search entities' }).fill('chemical-plant')
+  const choice = page.getByRole('button', { name: 'Chemical plant 3 × 3 tiles', exact: true })
+  await expect(choice.locator('img')).toHaveCount(0)
+  await choice.click()
+  await clickTile(page, 0, 0)
+  await entityCount(page, 1)
+  await page.getByLabel('Placed entities').getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Rotate clockwise (R)', exact: true }).click()
+  await expect(page.getByLabel('Entity inspector')).toContainText('East')
+  await saved(page)
+  await page.reload()
+  await expect(page.locator('canvas')).toBeVisible()
+  await entityCount(page, 1)
+})
 
 test('place, reject overlaps, move, rotate, undo/redo, resume offline and delete', async ({ page, context }) => {
   const errors: string[] = []

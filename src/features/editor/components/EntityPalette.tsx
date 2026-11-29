@@ -14,7 +14,7 @@ export const EntityPalette = () => {
   const filtered = PROTOTYPES.filter((name) => {
     const definition = ENTITY_CATALOG[name]
     return (category === 'All entities' || category === definition.category)
-      && definition.name.toLowerCase().includes(query.toLowerCase())
+      && `${definition.name} ${name}`.toLowerCase().includes(query.trim().toLowerCase())
   })
   return (
     <section className="flex min-h-0 flex-1 flex-col border-t border-line" aria-labelledby="palette-heading">
@@ -33,6 +33,7 @@ export const EntityPalette = () => {
             className={`px-2 py-1.5 text-xs ${item === category ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-raised'}`}>{item}</button>)}
         </div>
       </div>
+      {category === 'Sandbox' && <p className="px-4 pb-3 text-xs text-muted">Editor-only and special entities; availability in normal gameplay varies.</p>}
       <div className="min-h-0 overflow-y-auto px-2 pb-4">
         {filtered.map((name) => {
           const definition = ENTITY_CATALOG[name]

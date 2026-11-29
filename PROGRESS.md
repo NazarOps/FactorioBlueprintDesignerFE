@@ -128,3 +128,33 @@ References: [#8](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/
 
 - At the user's request, include the existing `vite.config.ts` setting for development port `1000` in a separate commit on `fix/15-prototype-rotation`. References: [#8](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/8).
 - The lint and build checks above already passed with this setting present. Playwright continues to use its explicit port `5174`; all seven browser workflows passed with this configuration.
+
+## Expanded building palette — 2026-11-29
+
+Branch: `feat/41-expanded-entity-palette`, created from `master` at `6bf614e`. Fetched the current remote default branch before completion and confirmed the same starting revision. Reread the user's updated Mandatory Git Workflow in `AGENTS.md`; that user-authored edit is preserved separately from these changes.
+
+References: [#41](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/41) (requested sprite-based building expansion), [#12](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/12) (catalog/palette), [#13](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/13) (footprints), [#15](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/15) (rotation), and [#7](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/7) (remaining compatibility decisions). Reviewed the frontend backlog and relevant acceptance criteria before implementation; created #41 for the newly requested scope. Requirements: FR-07 through FR-13, FR-15 through FR-17, NFR-08/NFR-09. The user explicitly left rails and vehicles out.
+
+### Implemented behavior
+
+- Expanded the palette from nine to **118 building prototypes**, including Space Age buildings. Added Fluids, Defense, Circuits, Space and Sandbox categories alongside the existing four categories; sandbox availability is explained in the palette.
+- Added one static definition source shared by blueprint validation and editor metadata. The local generator extracts names and tile footprints from the supplied ignored prototype dump and checks corresponding entity sprites. Runtime editing does not read the dump. Original game assets remain ignored.
+- Search accepts display or prototype names with case-insensitive matching and trimmed whitespace. Palette and canvas use the matching `entity/<prototype>.png` icons with schematic fallback on failure.
+- Preserved the original nine prototypes and their placement/rotation rules. Expanded saved-data validation accepts all new types without a storage-record shape change or database migration.
+- Applied explicit orientation capabilities, including rectangular splitters, pumps, boilers, generators, recyclers and combinators. Existing collision validation rejects blocked rotations without adding history or autosave revisions. Inspector footprints reflect the current rotation.
+- Assemblers 2/3 and other machines with recipe-dependent fluid ports remain upright while recipe configuration is unavailable. Updated help and inspector text to describe the expanded layout scope.
+
+### Actual validation
+
+- `npm.cmd test`: **267 tests passed across four files**. Covers validation and commands for every catalog prototype, varied tile dimensions, rectangular rotation collision/history, excluded types and an IndexedDB round trip containing all 118 types.
+- `npm.cmd run lint`: **passed** after final application/test changes.
+- `npm.cmd run build`: **passed** after final application/test changes. An earlier run caught a NodeNext import-extension error in the new browser test; corrected the import before this successful run.
+- Final `npm.cmd run test:e2e`: **9 Chromium workflows passed in 1.8 minutes** using a separately started Vite server. Covers categories, prototype-name search, keyboard palette selection, new-building placement/rotation, the rotated inspector dimensions, persistence/reload, missing-sprite fallback and all seven existing workflows, including browser restart and offline editing.
+- Reviewed the final browser capture: assembler 3 is upright; the east-facing pump occupies and reports a 2 × 1 footprint; new category controls fit in the palette. No visual-regression or performance thresholds are claimed.
+- `git diff --check`: **passed**.
+
+### Remaining boundaries
+
+- Rails, signals, rail infrastructure, vehicles, rolling stock, mobile robots, natural entities, effects and remnants are excluded. Only the four cardinal editor directions are represented, including for buildings with additional orientations in the game.
+- This is layout planning with rectangular footprints. Terrain/platform restrictions, recipes, connected graphics, fluid/belt networks, underground endpoints and special sandbox behavior are not simulated. No in-game validity or import/export compatibility is claimed.
+- Milestone 2, the exact Factorio compatibility version, broader browser acceptance and the pre-existing release gaps remain open. This change closes no issues and is not a V1 release acceptance declaration.

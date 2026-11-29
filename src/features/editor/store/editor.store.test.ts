@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { activeBlueprint, useEditorStore } from './editor.store'
 import type { Direction, Prototype } from '../../blueprints'
 import { directionForPrototype } from '../domain/rotation'
+import { PROTOTYPES } from '../../blueprints/entityDefinitions'
+import { ENTITY_CATALOG } from '../domain/entityCatalog'
 
 const store = useEditorStore
 const current = () => activeBlueprint(store.getState())
@@ -12,6 +14,43 @@ beforeEach(() => {
 })
 
 describe('editor commands', () => {
+  it.each(PROTOTYPES)('places, moves, rotates or rejects rotation, and removes %s', (prototype) => {
+    store.getState().choosePrototype(prototype)
+    store.getState().place(-10, -10)
+    const entity = current()?.entities[0]
+    if (!entity) throw new Error(`Could not place ${prototype}`)
+    store.getState().setTool('select')
+    store.getState().select(entity.id)
+    store.getState().move(entity.id, 4, 6)
+    store.getState().rotate()
+    expect(current()?.entities[0]).toMatchObject({ prototype, x: 4, y: 6, direction: ENTITY_CATALOG[prototype].rotatable ? 1 : 0 })
+    store.getState().remove()
+    expect(current()?.entities).toHaveLength(0)
+    store.getState().undo()
+    expect(current()?.entities[0].prototype).toBe(prototype)
+  })
+
+  it('rejects rectangular rotations into a neighbour without changing history or saved direction', () => {
+    store.getState().choosePrototype('pump')
+    store.getState().place(0, 0)
+    const pump = current()?.entities[0]
+    if (!pump) throw new Error('Expected a pump')
+    store.getState().choosePrototype('iron-chest')
+    store.getState().place(1, 0)
+    store.getState().setTool('select')
+    store.getState().select(pump.id)
+    const before = store.getState()
+    store.getState().rotate()
+    expect(store.getState().blueprints).toBe(before.blueprints)
+    expect(store.getState().past).toBe(before.past)
+    expect(store.getState().revision).toBe(before.revision)
+    expect(current()?.entities[0].direction).toBe(0)
+    store.getState().remove(current()?.entities[1].id)
+    store.getState().select(pump.id)
+    store.getState().rotate()
+    expect(current()?.entities[0].direction).toBe(1)
+  })
+
   it.each<Prototype>(['transport-belt', 'fast-transport-belt', 'inserter', 'fast-inserter'])(
     'cycles placement and selected %s through four directions with reversible edits', (prototype) => {
       store.getState().choosePrototype(prototype)
