@@ -18,6 +18,54 @@ Reference the relevant frontend issues in implementation commits, PR description
 
 Keep `PROGRESS.md` current with implemented behavior, linked issues, actual validation results, remaining acceptance gaps and blockers. Make small, focused, well-documented Conventional Commits rather than one large implementation commit.
 
+### GitHub Project Board Management
+
+Maintaining GitHub Project board statuses is a mandatory part of the development workflow, not an optional administrative task.
+
+Issue references in commits and pull requests do not replace project board status updates.
+
+#### Project Configuration
+
+Use the following GitHub Project for all frontend issue tracking and status management:
+
+- **Owner:** `NazarOps`
+- **Project number:** `<project-number>`
+- **Project name:** `<project-name>`
+- **Project URL:** `<project-url>`
+- **Status field:** `Status`
+
+Always target this project when adding issues or updating their statuses. Do not create a new project or modify unrelated project boards.
+
+Use the configured project owner and number directly instead of rediscovering the project during every session. Retrieve the required project item, field, and status option identifiers through GitHub CLI when needed.
+
+#### Status Transitions
+
+- **Backlog:** Work has been identified but is not ready for implementation.
+- **Ready:** Requirements and dependencies are sufficiently defined for implementation.
+- **In Progress:** Implementation of the issue has started.
+- **In Review:** Implementation is complete, required validation has passed, and a pull request is awaiting review.
+- **Done:** All acceptance criteria have been satisfied and the associated changes have been merged into the default branch.
+
+#### Mandatory Workflow
+
+- Use the GitHub Project defined in Project Configuration.
+- Inspect the project's available status fields and options rather than assuming their identifiers.
+- Ensure relevant issues are added to the project board.
+- Move relevant issues to In Progress before beginning implementation.
+- Move issues to In Review when their implementation is complete, validation has passed, and a pull request has been opened.
+- Return issues to In Progress when additional implementation or corrections are required.
+- Move issues to Done only after their acceptance criteria have been satisfied and the associated changes have been merged.
+- Do not mark partially implemented issues as Done.
+- Do not change the status of unrelated issues.
+- Verify that requested project board updates succeeded.
+- Include project board status changes in the final task report.
+
+Use the GitHub CLI project commands to inspect and update project items.
+
+If GitHub Project access is unavailable, follow the GitHub Access Fallback rules and explicitly report which status updates could not be performed.
+
+Never silently skip project board management or claim that a status was updated without verification.
+
 ## GitHub Access Fallback
 
 If GitHub access or authentication is unavailable, document the limitation and continue using the local requirements document, existing issue references, and PROGRESS.md where sufficient context exists. Do not invent issue numbers, issue contents, or claim that remote issues have been reviewed or updated.
