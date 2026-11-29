@@ -72,6 +72,8 @@ Priority: **Must** = required for V1; **Should** = useful but not a release bloc
 
 **Offline distinction:** Independence from the backend is required. Fully offline *first-load* support (e.g., service-worker caching/PWA installation) was not explicitly agreed and is not a V1 requirement.
 
+**Startup feedback (2026-11-29, FR-07/FR-17/FR-19, NFR-01/NFR-06/NFR-10):** At the user's request, initialization shows the supplied branding logo, a game-style loading animation, a determinate progress bar driven by completed startup work, and current-task text such as "Loading sprites". Cache reusable sprites in IndexedDB so returning users can skip their network requests; do not add artificial delays. Restore saved blueprints safely, keep the editor unavailable until initialization completes, and retain actionable storage/renderer recovery and schematic fallback for unavailable sprites. This does not add offline first-load/PWA support.
+
 ### 3.4 Factorio import/export (Milestone 2)
 
 | ID | Priority | Requirement | Acceptance criteria |

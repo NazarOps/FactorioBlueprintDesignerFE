@@ -121,6 +121,10 @@ Original game sprite collections are excluded from version control.
 
 The editor provides schematic fallbacks when original assets are unavailable. No original game sprite collections are downloaded from remote services by the application.
 
+Startup displays the branding logo and a progress bar for local workspace restoration, sprite preparation and renderer readiness. Status text shows the current task, including `Loading sprites`. Sprite blobs are cached in IndexedDB and reused on later visits, avoiding sprite network requests when the cache is complete. Images are decoded before the editor starts. No minimum loading-screen delay is imposed. Missing or corrupt cache entries are fetched again; missing images and cache-write failures allow schematic editing with visible feedback.
+
+The database upgrades from version 1 to version 2 by adding a separate disposable `assets` store; saved blueprint records are preserved. When replacing bundled sprites or changing the catalog, update `SPRITE_CACHE_KEY` in `src/features/editor/storage/spriteCache.ts` to invalidate cached images. Clearing site data removes both cached images and saved blueprints. Sprite caching does not make the application shell available for offline first-load.
+
 See [Entity catalog](docs/entity-catalog.md) for the building scope, local catalog-generation command and placement limitations. Rails and vehicles remain deferred.
 
 ## Keyboard Shortcuts

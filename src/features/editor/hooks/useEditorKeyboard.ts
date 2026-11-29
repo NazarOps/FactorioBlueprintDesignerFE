@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
 
-export const useEditorKeyboard = () => {
+export const useEditorKeyboard = (enabled = true) => {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!enabled) return
       const target = event.target
       if (target instanceof HTMLElement && (target.isContentEditable
         || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) || document.querySelector('dialog[open]')) return
@@ -38,5 +39,5 @@ export const useEditorKeyboard = () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('beforeunload', handleBeforeUnload)
     }
-  }, [])
+  }, [enabled])
 }

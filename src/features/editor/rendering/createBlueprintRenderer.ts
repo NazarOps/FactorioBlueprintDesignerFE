@@ -1,6 +1,7 @@
-import { Application, Assets, Container, Graphics, Point, Sprite, Texture } from 'pixi.js'
+import { Application, Container, Graphics, Point, Sprite, Texture } from 'pixi.js'
 import type { Entity } from '../../blueprints'
-import { ENTITY_CATALOG, entitySpriteUrl } from '../domain/entityCatalog'
+import { ENTITY_CATALOG } from '../domain/entityCatalog'
+import { getSpriteAsset } from './spriteAssets'
 import { canPlace, containsTile, footprint } from '../domain/placement'
 import { directionForPrototype } from '../domain/rotation'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
@@ -34,6 +35,10 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   world.addChild(grid, entitiesLayer, overlay)
   app.stage.addChild(world)
   const textures = new Map<string, Texture>()
+  for (const prototype of Object.keys(ENTITY_CATALOG) as Entity['prototype'][]) {
+    const asset = getSpriteAsset(prototype)
+    if (asset) textures.set(prototype, Texture.from(asset.image))
+  }
   let hover: Tile | null = null
   let drag: Drag | null = null
   let spacePressed = false
@@ -266,12 +271,6 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   resize.observe(host)
   fit()
 
-  // These optional, ignored game assets are never required for editing/offline use.
-  for (const prototype of Object.keys(ENTITY_CATALOG) as Entity['prototype'][]) {
-    void Assets.load<Texture>(entitySpriteUrl(prototype))
-      .then((texture) => { if (!disposed) { textures.set(prototype, texture); draw() } })
-      .catch(() => undefined)
-  }
   return () => {
     disposed = true
     unsubscribe()

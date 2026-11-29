@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { BlueprintList, RenameBlueprintForm } from '../features/blueprints'
 import { activeBlueprint, BlueprintWorkspace, EditorToolbar, EntityInspector, EntityPalette,
-  initializeWorkspace, retrySave, useEditorKeyboard, useEditorStore } from '../features/editor'
+  retrySave, useEditorKeyboard, useEditorStore } from '../features/editor'
+import { failRendererInitialization, finishInitialization, initializeApplication, useInitialization } from './initialization'
+import { LoadingScreen } from './LoadingScreen'
 import { Icon } from '../shared/ui/Icon'
 import { ToolButton } from '../shared/ui/ToolButton'
 import { Modal } from '../shared/ui/Modal'
@@ -12,15 +14,19 @@ const TOOL_HINTS = { select: 'Click to select · Drag to move · R to rotate dir
 
 const App = () => {
   const state = useEditorStore()
+  const initialization = useInitialization()
   const blueprint = activeBlueprint(state)
   const [dialog, setDialog] = useState<DialogState>(null)
-  useEditorKeyboard()
-  useEffect(() => { void initializeWorkspace() }, [])
-  const ready = state.saveStatus !== 'loading' && state.saveStatus !== 'load-error'
+  useEditorKeyboard(initialization.ready)
+  useEffect(() => { void initializeApplication() }, [])
+  const ready = initialization.assetsReady && state.saveStatus !== 'loading' && state.saveStatus !== 'load-error'
   const deleteTarget = dialog?.kind === 'delete' ? state.blueprints.find((item) => item.id === dialog.id) : null
 
   return (
-    <div className="flex h-dvh min-h-160 flex-col overflow-hidden font-sans">
+    <>
+    {!initialization.ready && <LoadingScreen completed={initialization.completed} total={initialization.total} stage={initialization.stage} error={initialization.error}
+      onRetry={() => { if (initialization.error === 'storage') void initializeApplication(); else window.location.reload() }} />}
+    <div className="flex h-dvh min-h-160 flex-col overflow-hidden font-sans" inert={!initialization.ready} aria-hidden={!initialization.ready}>
       <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-line bg-panel px-5 sm:px-7">
         <div className="flex items-center gap-3.5">
           <span className="grid size-10 place-content-center rounded border border-accent/50 bg-accent/10 text-accent"><Icon name="grid" className="size-6" /></span>
@@ -39,9 +45,11 @@ const App = () => {
 
       {state.storageError && <div role="alert" className="flex shrink-0 items-center justify-between gap-4 border-b border-red-400/40 bg-red-400/10 px-5 py-3 text-sm text-red-200">
         <p>{state.storageError}</p><button className="shrink-0 border border-red-300/50 px-3 py-1.5" onClick={() => {
-          if (state.saveStatus === 'load-error') void initializeWorkspace(); else retrySave()
+          if (state.saveStatus === 'load-error') void initializeApplication(); else retrySave()
         }}>Retry storage</button>
       </div>}
+
+      {initialization.ready && initialization.warnings.length > 0 && <div role="status" className="shrink-0 border-b border-accent/30 bg-accent/10 px-5 py-3 text-sm text-accent">{initialization.warnings.join(' ')}</div>}
 
       {!ready ? <main className="grid flex-1 place-content-center gap-3 p-8 text-center text-muted"><Icon name="grid" className="mx-auto size-10 text-accent" />
         <p>{state.saveStatus === 'loading' ? 'Opening your local workspace…' : 'Resolve the storage error above to reopen your workspace.'}</p></main> :
@@ -65,7 +73,7 @@ const App = () => {
             {blueprint ? <>
               <EditorToolbar />
               <div className="relative min-h-0 flex-1 overflow-hidden">
-                <BlueprintWorkspace />
+                <BlueprintWorkspace onReady={finishInitialization} onError={failRendererInitialization} />
                 {!blueprint.entities.length && state.tool === 'select' && <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
                   <div className="max-w-80 rounded-lg border border-line bg-panel/95 p-7 text-center shadow-xl">
                     <span className="mx-auto grid size-12 place-content-center rounded border border-accent/30 bg-accent/10 text-accent"><Icon name="plus" className="size-6" /></span>
@@ -107,6 +115,7 @@ const App = () => {
         <p className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-muted">No account or backend needed. Blueprints save automatically in this browser. Clearing site data removes them. Factorio string import/export is planned for Milestone 2.</p>
       </Modal>}
     </div>
+    </>
   )
 }
 
