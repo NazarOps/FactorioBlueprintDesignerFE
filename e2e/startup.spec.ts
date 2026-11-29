@@ -17,6 +17,7 @@ test('cold startup reports completed work, blocks editing, and warm startup reus
     else await fulfillSprite(route)
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Continue as Guest' }).click()
   const screen = page.getByRole('main', { name: 'Application initialization' })
   const progress = page.getByRole('progressbar', { name: 'Application loading progress' })
   await expect(screen.getByRole('img', { name: 'Factorio Blueprint Maker' })).toBeVisible()
@@ -68,7 +69,7 @@ test('missing sprites and failed cache writes allow editing with clear fallback 
   })
   await page.route('**/assets/factorio/entity/*.png', (route) => route.request().url().endsWith('/pump.png')
     ? route.fulfill({ status: 404, body: '' }) : fulfillSprite(route))
-  await page.goto('/')
+  await page.goto('/editor')
   await expect(page.locator('canvas')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Sprites could not be cached' })).toContainText('1 sprite unavailable')
   await page.getByRole('textbox', { name: 'Search entities' }).fill('pump')
@@ -86,7 +87,7 @@ test('storage failure stays on the loader, preserves saves, and retries successf
     Object.defineProperty(window, 'restoreStorage', { value: () => { indexedDB.open = open } })
   })
   await page.route('**/assets/factorio/entity/*.png', fulfillSprite)
-  await page.goto('/')
+  await page.goto('/editor')
   await expect(page.getByRole('alert')).toContainText('Your existing saves have not been replaced')
   await expect(page.locator('canvas')).toHaveCount(0)
   await page.evaluate(() => {
@@ -100,7 +101,7 @@ test('storage failure stays on the loader, preserves saves, and retries successf
 
 test('corrupt and missing cached sprites are fetched again while valid cached sprites are reused', async ({ page }) => {
   await page.route('**/assets/factorio/entity/*.png', fulfillSprite)
-  await page.goto('/')
+  await page.goto('/editor')
   await expect(page.locator('canvas')).toBeVisible()
   await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
@@ -145,7 +146,7 @@ test('renderer failure keeps the loading screen visible and offers reload recove
     Object.defineProperty(navigator, 'gpu', { value: undefined })
   })
   await page.route('**/assets/factorio/entity/*.png', fulfillSprite)
-  await page.goto('/')
+  await page.goto('/editor')
   await expect(page.getByRole('alert')).toContainText('Enable WebGL')
   await expect(page.getByRole('button', { name: 'Reload editor' })).toBeVisible()
   await expect(page.getByRole('main', { name: 'Application initialization' })).toBeVisible()
@@ -161,7 +162,7 @@ test('the loader fits a small viewport and respects reduced motion', async ({ pa
     if (hold) { pending.push(route); return }
     return fulfillSprite(route)
   })
-  await page.goto('/')
+  await page.goto('/editor')
   const screen = page.getByRole('main', { name: 'Application initialization' })
   await expect(screen.getByRole('status')).toContainText('Loading sprites')
   const spinner = screen.getByRole('status').locator('svg')

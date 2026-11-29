@@ -11,7 +11,7 @@ const initialized = async (page: Page) => expect(page.getByRole('heading', { nam
   .toBeVisible({ timeout: 30000 })
 
 const start = async (page: Page) => {
-  await page.goto('/')
+  await page.goto('/editor')
   await initialized(page)
   await expect(page.getByRole('heading', { name: 'My first blueprint' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
@@ -159,7 +159,7 @@ test('manages multiple blueprints and restores the active blueprint in a new tab
   await clickTile(page, 0, 0)
   await saved(page)
   const reopened = await context.newPage()
-  await reopened.goto('/')
+  await reopened.goto('/editor')
   await initialized(reopened)
   await expect(reopened.getByRole('heading', { name: 'Untitled blueprint', exact: true })).toBeVisible()
   await entityCount(reopened, 1)
@@ -273,7 +273,7 @@ test('restores saved work after closing and restarting the browser', async ({ br
   const first = await chromium.launchPersistentContext(profile, options)
   try {
     const page = await first.newPage()
-    await page.goto('http://127.0.0.1:5174')
+    await page.goto('http://127.0.0.1:5174/editor')
     await initialized(page)
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 })
     await page.getByRole('button', { name: 'Stone furnace 2 × 2 tiles', exact: true }).click()
@@ -283,7 +283,7 @@ test('restores saved work after closing and restarting the browser', async ({ br
   const second = await chromium.launchPersistentContext(profile, options)
   try {
     const page = await second.newPage()
-    await page.goto('http://127.0.0.1:5174')
+    await page.goto('http://127.0.0.1:5174/editor')
     await initialized(page)
     await expect(page.getByRole('heading', { name: 'My first blueprint', exact: true })).toBeVisible()
     await entityCount(page, 1)

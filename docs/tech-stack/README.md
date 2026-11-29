@@ -8,7 +8,7 @@ Related guides: [Coding Standards](../coding-standards/README.md) and [Project S
 
 Product scope follows [the frontend V1 requirements](../Factorio_Blueprint_Designer_V1_Requirements.md): deliver the guest editor with IndexedDB persistence first, then Factorio import/export. Accounts and cloud APIs are later work. Core editing must work without cloud services.
 
-`package.json` and `package-lock.json` define installed versions. The editor draft configures React, TypeScript, Vite, ESLint, PixiJS, Tailwind CSS, Zustand, React Hook Form, Zod, and the Zod form resolver. Vitest, fake-indexeddb and Playwright provide behavior tests. TanStack Query, Axios and React Router remain chosen technologies for future features that need remote state, HTTP and application routes. IndexedDB uses a native, versioned adapter; no wrapper library has been selected.
+`package.json` and `package-lock.json` define installed versions. The client configures React, TypeScript, Vite, ESLint, PixiJS, Tailwind CSS, Zustand, React Hook Form, Zod, the Zod form resolver and React Router. Vitest, React Testing Library/user-event with jsdom, fake-indexeddb and Playwright provide behavior tests. TanStack Query and Axios remain deferred until features need remote state and HTTP. IndexedDB uses a native, versioned adapter; no wrapper library has been selected.
 
 ## Technology overview
 
@@ -129,6 +129,10 @@ Use Zod at untrusted data boundaries as well as in forms. `safeParse` suits expe
 
 ## Routing: React Router
 
+Issue #8 configures React Router's data mode through `createBrowserRouter` in `src/app/router.tsx`. `/` renders the welcome screen without opening IndexedDB or loading sprites; `/editor` mounts the existing initialization and guest library/editor composition. Initialization and ordered autosave live outside route component lifetimes. Returning to the editor reuses hydrated state and sprites while waiting for the new canvas to become ready.
+
+The parent layout keeps navigation protection mounted around child route error boundaries. `useBlocker` waits for pending workspace writes, continues after the latest save is confirmed, and holds failed writes with stay/retry actions. Dirty rename forms report their status through the outlet context so browser navigation preserves unapplied text until the form is submitted or canceled. `useBeforeUnload` warns on refresh/tab closure while saving, failed or holding a dirty form. The browser owns that confirmation and can allow a user to leave; pending writes are not guaranteed to complete after an explicit departure. Unknown paths render a recovery screen. Production hosts must provide an SPA fallback to `index.html` for application paths, including `/editor`; deployments outside Vite have not been verified by the local suite. See the [React Router blocker API](https://reactrouter.com/api/hooks/useBlocker).
+
 - Use React Router for application routes, shared layouts, nested screens, and navigation. Keep the route configuration in `app/router.tsx` and route UI with its feature.
 - Use `Link`/`NavLink` for in-app links and `useNavigate` for programmatic navigation after actions. Preserve normal link semantics and browser back/forward behavior.
 - Keep bookmarkable state such as the active blueprint route and shareable filters in route/search parameters. Validate parameters with Zod where constraints apply; URL strings are untrusted input. Avoid a second independently writable copy in Zustand.
@@ -188,7 +192,7 @@ Match tests to meaningful behavior and risk:
 - **Persistence/integration:** create, rename, edit, reopen, delete, migration failures, rapid autosaves, and stale completion ordering. Verify actual IndexedDB/browser behavior for persistence claims.
 - **Browser workflows:** reload/reopen saved work, edit without an available backend, and import-edit-export round trips. Invalid import must leave existing work intact; unsupported data must produce a warning.
 
-The editor draft includes Vitest (`npm test`) with fake-indexeddb for domain/storage tests and Playwright (`npm run test:e2e`) for real-browser workflows. Install Chromium with `npx playwright install chromium` before running browser checks. React Testing Library remains an option for future component-focused tests.
+The client includes Vitest (`npm test`) with fake-indexeddb for domain/storage tests and React Testing Library/user-event with jsdom for component checks. Playwright (`npm run test:e2e`) covers real-browser workflows. Install Chromium with `npx playwright install chromium` before running browser checks.
 
 ### Available checks
 
@@ -202,4 +206,4 @@ npm run test:e2e
 
 `build` runs `tsc -b` before Vite's production build. ESLint currently includes TypeScript recommended rules, React Hooks rules, and React Refresh checks. Type-aware linting and an automated formatter are future tooling decisions; do not claim they are already enforced.
 
-Frontend CI should use the agreed Node version compatible with the locked dependencies, install with `npm ci`, and run lint and build for pull requests to the default branch. Add automated tests and their actual command when configured. Keep the Node version consistent between local development and CI.
+The existing `.github/workflows/frontend-ci.yml` uses Node 24 and `npm ci`, then runs lint, unit/component/storage tests, build and Chromium browser tests for pull requests to `master` and default-branch pushes. Keep the Node version consistent between local development and CI.

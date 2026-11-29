@@ -30,14 +30,9 @@ export const useEditorKeyboard = (enabled = true) => {
           entity.y + (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0))
       }
     }
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (['saving', 'error'].includes(useEditorStore.getState().saveStatus)) event.preventDefault()
-    }
     window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('beforeunload', handleBeforeUnload)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('beforeunload', handleBeforeUnload)
     }
   }, [enabled])
 }

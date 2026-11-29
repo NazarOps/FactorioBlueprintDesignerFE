@@ -86,7 +86,7 @@ docs/
     README.md
 ```
 
-The starter currently has `src/App.tsx`; move it into `app/` when implementing application composition and update its entry-point import together. The layout does not require an immediate source-code reorganization.
+The current browser entry point mounts `src/app/App.tsx`, which supplies the router from `app/router.tsx`. `ApplicationLayout` owns route focus/title updates and navigation protection; `WelcomeScreen`, `EditorScreen` and `RouteFallback` compose the route UI. Editor initialization remains in `app/initialization.ts`; editor commands, rendering and persistence remain in their feature modules. Future cloud examples in the suggested layout are deferred, not startup dependencies.
 
 ## Feature boundaries
 
