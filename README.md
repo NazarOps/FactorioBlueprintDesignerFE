@@ -24,7 +24,7 @@ No account or backend connection is required for local editing.
 ### Blueprint Editor
 
 - Interactive grid-based workspace.
-- Searchable and categorized entity palette.
+- Searchable palette with 118 building types across nine categories, including Space Age entities.
 - Entity placement, selection, movement, rotation, and removal.
 - Grid snapping and collision detection.
 - Placement previews with visual validation feedback.
@@ -114,12 +114,14 @@ npm run dev
 Original Factorio assets can optionally be provided locally under:
 
 ```text
-public/assets/factorio/item/
+public/assets/factorio/entity/
 ```
 
 Original game sprite collections are excluded from version control.
 
 The editor provides schematic fallbacks when original assets are unavailable. No original game sprite collections are downloaded from remote services by the application.
+
+See [Entity catalog](docs/entity-catalog.md) for the building scope, local catalog-generation command and placement limitations. Rails and vehicles remain deferred.
 
 ## Keyboard Shortcuts
 

@@ -158,3 +158,8 @@ References: [#41](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues
 - Rails, signals, rail infrastructure, vehicles, rolling stock, mobile robots, natural entities, effects and remnants are excluded. Only the four cardinal editor directions are represented, including for buildings with additional orientations in the game.
 - This is layout planning with rectangular footprints. Terrain/platform restrictions, recipes, connected graphics, fluid/belt networks, underground endpoints and special sandbox behavior are not simulated. No in-game validity or import/export compatibility is claimed.
 - Milestone 2, the exact Factorio compatibility version, broader browser acceptance and the pre-existing release gaps remain open. This change closes no issues and is not a V1 release acceptance declaration.
+
+### Catalog documentation
+
+- Documented the expanded editor scope in the V1 requirements and [entity catalog guide](docs/entity-catalog.md), including the exact definition source, regeneration command, categories, rotation limitations and deferred entity types. Updated the README's asset path and palette description.
+- Added the reviewed [palette screenshot](docs/screenshots/expanded-entity-palette.png). Documentation and screenshot changes do not modify the already-validated application/test code. Final documentation/staged diff checks passed; the user's separate `AGENTS.md` edit is not included in the palette commits.
