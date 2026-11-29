@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -7,10 +8,17 @@ type RenameBlueprintFormProps = {
   readonly name: string
   readonly onRename: (name: string) => void
   readonly onCancel: () => void
+  readonly onDirtyChange?: (dirty: boolean) => void
 }
 
 export const RenameBlueprintForm = (props: RenameBlueprintFormProps) => {
   const form = useForm({ resolver: zodResolver(nameSchema), defaultValues: { name: props.name } })
+  const dirty = form.formState.isDirty
+  const onDirtyChange = props.onDirtyChange
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
   return <form onSubmit={form.handleSubmit((values) => props.onRename(values.name))}>
     <label htmlFor="blueprint-name" className="mb-2 block text-sm text-muted">Blueprint name</label>
     <input id="blueprint-name" autoFocus {...form.register('name')} maxLength={80} aria-invalid={Boolean(form.formState.errors.name)}
