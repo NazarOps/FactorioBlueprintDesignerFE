@@ -75,6 +75,47 @@ Run lint, build, and relevant automated tests before submitting changes.
 
 No automated formatter is currently configured.
 
+## Mandatory Git Workflow
+
+These rules apply to every task that modifies repository files, including features, bug fixes, refactoring, tests, documentation, dependency updates, and CI configuration.
+
+### Before Implementation
+
+- Check the current Git branch and working tree status before modifying any files.
+- Review the relevant GitHub issue and its acceptance criteria.
+- Never implement changes or create commits directly on the default branch (`master`).
+- Create a new short-lived branch from the latest default branch when starting a new independent task.
+- If an appropriate branch already exists for the current task, continue working on that branch instead of creating another one.
+- Do not reuse branches belonging to unrelated tasks.
+- Follow the branch naming conventions defined in `docs/coding-standards/README.md`.
+- Include the relevant GitHub issue number in the branch name when one exists.
+- If no issue exists, follow the issue creation requirements defined in this document before beginning implementation.
+- If GitHub access is unavailable, follow the GitHub Access Fallback rules. Do not invent issue numbers.
+- Do not overwrite, discard, or move unrelated uncommitted user changes. If existing changes prevent safe branch creation or switching, stop and report the blocker.
+
+### Before Committing
+
+- Verify that the current branch is appropriate for the task and follows the required naming convention.
+- Never commit directly to `master`.
+- Review the staged changes and ensure they belong to the current task.
+- Run the required validation commands.
+- Follow Conventional Commits and include relevant issue references.
+- Update `PROGRESS.md` when required.
+- Do not bypass Git hooks, validation requirements, or repository protection rules.
+
+### Before Completing a Task
+
+Report:
+
+- The current branch name.
+- The related GitHub issue number, if available.
+- The changes implemented.
+- The validation commands executed and their results.
+- Any remaining blockers or unverified requirements.
+- The commit hash and message, if a commit was created.
+
+Branch creation and branch verification are mandatory steps, not optional recommendations. Do not wait for the user to explicitly request them.
+
 ## Commit & Pull Request Guidelines
 
 History contains short descriptive commits and merge PRs; the documented standard is Conventional Commits, e.g. `feat(editor): add entity rotation`. Use branches such as `fix/42-autosave-ordering`, omitting issue numbers when unavailable. Keep commits focused and include lockfile updates for dependency changes.
