@@ -164,6 +164,66 @@ Report:
 
 Branch creation and branch verification are mandatory steps, not optional recommendations. Do not wait for the user to explicitly request them.
 
+### Mandatory Local Review and Publication Approval
+
+All repository changes must remain local until the user has manually reviewed and approved them. Application behavior changes must be manually tested by the user before approval.
+
+#### Before User Approval
+
+The agent must:
+
+- Create and work on the appropriate local feature branch.
+- Complete implementation and required automated validation locally.
+- Create focused local commits following the documented commit conventions.
+- Report implementation changes, validation results, branch name and local commit hashes.
+- Provide instructions for manually testing or reviewing the changes.
+- Stop and wait for the user's approval.
+
+Before receiving user approval, the agent must not:
+
+- Execute `git push`.
+- Publish local branches or commits to a remote repository.
+- Create or update pull requests.
+- Merge branches remotely.
+- Publish tags or releases.
+- Close implementation issues.
+
+Successful automated validation does not constitute user approval.
+
+Authorization to implement a feature or create a local commit does not imply authorization to push changes.
+
+#### User Approval
+
+Approval must be interpreted from the context and meaning of the user's response. No specific keyword, command or exact phrase is required.
+
+Responses such as "looks good", "everything works", "I've tested it and it works", or equivalent expressions of acceptance following local testing or review constitute approval to publish the reviewed changes.
+
+If the user's response is ambiguous, ask for clarification before publishing.
+
+#### After User Approval
+
+Once the user has approved the locally reviewed changes, the agent must:
+
+- Push the approved local commits to the appropriate remote feature branch.
+- Continue the documented pull request and GitHub Project board workflow.
+- Report publication results and any remaining validation failures or blockers.
+
+No additional push confirmation is required once the user has clearly approved the reviewed changes.
+
+Approval applies only to the reviewed changes. Subsequent implementation changes require another local review and approval before publication.
+
+Approval to publish changes does not automatically authorize merging a pull request into the default branch, publishing tags or releases, or manually closing implementation issues.
+
+#### GitHub Project Board Integration
+
+Required issue-tracking and GitHub Project board updates remain permitted before publication.
+
+Issues must remain In Progress while awaiting local user review.
+
+Transition to In Review only after user approval, successful publication, required validation and pull request creation.
+
+Transition to Done only when all mandatory acceptance criteria have been satisfied and the implementation has been merged into the default branch.
+
 ## Commit & Pull Request Guidelines
 
 History contains short descriptive commits and merge PRs; the documented standard is Conventional Commits, e.g. `feat(editor): add entity rotation`. Use branches such as `fix/42-autosave-ordering`, omitting issue numbers when unavailable. Keep commits focused and include lockfile updates for dependency changes.
