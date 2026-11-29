@@ -245,7 +245,7 @@ Original Factorio sprite collections are not required for automated validation.
 - [x] Blueprint restoration.
 - [x] Initial automated unit, integration, and browser tests.
 - [x] Configure frontend continuous integration.
-- [ ] Complete application routing.
+- [ ] Implement application routing and welcome screen with guest access.
 - [ ] Complete remaining storage behavior improvements.
 - [ ] Confirm supported Factorio prototypes and browser compatibility.
 - [ ] Complete accessibility and performance verification.
@@ -276,6 +276,7 @@ Future capabilities are outside the baseline V1 scope.
 
 ## Current Limitations
 
+- User authentication and account registration are deferred until after V1.
 - Factorio blueprint import and export are not yet implemented.
 - The supported entity palette is provisional.
 - Exact Factorio version compatibility remains unconfirmed.

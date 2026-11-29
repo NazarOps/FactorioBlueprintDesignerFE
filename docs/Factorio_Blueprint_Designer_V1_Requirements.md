@@ -15,6 +15,10 @@ Factorio Blueprint Designer is a browser-based visual editor for creating and ed
 
 A working grid-based editor **and** automatic IndexedDB persistence are delivered together. An editor that loses all work when the browser closes does **not** meet Milestone 1.
 
+The application provides a dedicated welcome screen and client-side routing between the welcome screen and the blueprint editor. Users enter the editor through the Continue as Guest option without requiring an account or backend connection.
+
+Login and registration options are displayed as disabled controls, clearly indicating that authentication functionality is deferred until after V1.
+
 ### Milestone 2 — Factorio compatibility
 
 Add import and export of supported Factorio blueprints using the game's blueprint-string format. The supported entity subset and fields are explicitly limited for V1; unsupported data must not silently appear to be supported.
@@ -90,6 +94,26 @@ Priority: **Must** = required for V1; **Should** = useful but not a release bloc
 
 **V1 compatibility boundary:** Base entity data includes `entity_number`, `name`, `position` and `direction`, plus the basic blueprint metadata needed to create a valid string. Advanced fields such as circuit connections, recipes, filters, inventories, control behavior and other special settings are not promised to round-trip. The user should be warned where unsupported information is discarded. Blueprint-book import/export is not included in the baseline.
 
+### 3.5 Application routing and welcome screen (Milestone 1)
+
+| ID | Priority | Requirement | Acceptance criteria |
+|---|---|---|---|
+| FR-30 | Must | Provide a dedicated welcome screen. | The application root route displays the FBM logo, a welcome message, and Login, Register and Continue as Guest options. |
+| FR-31 | Must | Clearly communicate the availability of authentication functionality. | Login and Register are visible but disabled, with an indication that authentication is deferred until after V1. |
+| FR-32 | Must | Provide functional guest access from the welcome screen. | Selecting Continue as Guest opens the blueprint editor without requiring authentication or backend connectivity. |
+| FR-33 | Must | Support client-side application routing. | The welcome screen and blueprint editor are accessible through distinct routes without requiring a full page reload during internal navigation. |
+| FR-34 | Must | Preserve locally saved blueprints during navigation. | Navigating between application routes or refreshing the editor does not remove or corrupt persisted blueprint data. |
+| FR-35 | Must | Integrate guest navigation with application initialization. | Selecting Continue as Guest initiates the required loading sequence, restores saved work where available, and makes the editor accessible when initialization completes. |
+| FR-36 | Must | Handle unsupported application routes gracefully. | Navigating to an unsupported route displays an appropriate fallback or redirects the user to a valid application route. |
+| FR-37 | Must | Prevent silent data loss during navigation. | Application navigation does not silently discard pending blueprint changes or conceal failed storage operations. |
+| FR-38 | Should | Support browser navigation controls. | Browser back and forward navigation behaves consistently with the application's route structure. |
+
+**Initial route scope:** The application provides a welcome screen at `/` and a blueprint editor at `/editor`. Additional blueprint-specific routes may be introduced if required by the editor's navigation model.
+
+**Authentication boundary:** Login and registration controls are informational placeholders only. Authentication pages, account creation, credential handling, protected routes, token management and authentication API requests are outside V1 scope.
+
+**Startup integration:** Guest navigation follows the startup feedback requirements defined in Section 3.3, including initialization progress, sprite loading, IndexedDB restoration and recoverable error handling. No artificial loading delays or mandatory backend dependencies are introduced.
+
 ## 4. Non-functional requirements
 
 | ID | Category | Requirement | Verification |
@@ -119,6 +143,9 @@ Priority: **Must** = required for V1; **Should** = useful but not a release bloc
 - **US-05:** As a Factorio player, I want to import a blueprint string so I can edit an existing supported layout.
 - **US-06:** As a Factorio player, I want to export my blueprint so I can use the design in Factorio.
 - **US-07:** As a Factorio player, I want clear warnings about unsupported import data so I understand what may be missing.
+- **US-08:** As a new user, I want to see a welcome screen so I can understand how to access the blueprint editor.
+- **US-09:** As a guest, I want to enter the blueprint editor without registering so I can start planning immediately.
+- **US-10:** As a returning guest, I want my saved blueprints to remain available when navigating or reopening the editor so I can continue working without losing progress.
 
 ## 6. Release acceptance checklist
 
@@ -129,6 +156,14 @@ Priority: **Must** = required for V1; **Should** = useful but not a release bloc
 - [ ] Save changes automatically to IndexedDB.
 - [ ] Close and reopen the browser without losing saved work.
 - [ ] Edit as a guest with no account or backend connection.
+- [ ] Display a dedicated welcome screen with the FBM logo and welcome message.
+- [ ] Display disabled Login and Register options with clear post-V1 availability information.
+- [ ] Enter the blueprint editor through Continue as Guest.
+- [ ] Navigate between the welcome screen and editor using client-side routing.
+- [ ] Complete application initialization and restore saved work when entering the editor.
+- [ ] Preserve locally saved blueprints during navigation and page refresh.
+- [ ] Handle unsupported application routes gracefully.
+- [ ] Prevent silent loss of pending blueprint changes during navigation.
 
 ### Milestone 2
 
