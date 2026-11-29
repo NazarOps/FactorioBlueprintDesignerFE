@@ -5,8 +5,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { PROTOTYPES } from '../src/features/blueprints/entityDefinitions.js'
 
+// Startup now includes sprite preparation and renderer readiness. Wait for its
+// accessible handoff rather than applying an interaction timeout to startup.
+const initialized = async (page: Page) => expect(page.getByRole('heading', { name: 'Factorio Blueprint Designer', exact: true }))
+  .toBeVisible({ timeout: 30000 })
+
 const start = async (page: Page) => {
   await page.goto('/')
+  await initialized(page)
   await expect(page.getByRole('heading', { name: 'My first blueprint' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
 }
@@ -61,6 +67,7 @@ test('expanded palette supports categories, prototype search, rectangular rotati
   await expect(palette.getByRole('button').filter({ hasText: /tiles$/ })).toHaveCount(4)
   await saved(page)
   await page.reload()
+  await initialized(page)
   await expect(page.locator('canvas')).toBeVisible()
   await entityCount(page, 2)
   await page.getByLabel('Placed entities').getByRole('button').nth(0).click()
@@ -87,6 +94,7 @@ test('new buildings remain editable when their local sprites are unavailable', a
   await expect(page.getByLabel('Entity inspector')).toContainText('East')
   await saved(page)
   await page.reload()
+  await initialized(page)
   await expect(page.locator('canvas')).toBeVisible()
   await entityCount(page, 1)
 })
@@ -123,6 +131,7 @@ test('place, reject overlaps, move, rotate, undo/redo, resume offline and delete
   await page.getByRole('dialog').getByRole('button', { name: 'Rename blueprint', exact: true }).click()
   await saved(page)
   await page.reload()
+  await initialized(page)
   await expect(page.getByRole('heading', { name: 'Iron starter', exact: true })).toBeVisible()
   await entityCount(page, 2)
   await page.getByLabel('Placed entities').getByRole('button').nth(1).click()
@@ -137,6 +146,7 @@ test('place, reject overlaps, move, rotate, undo/redo, resume offline and delete
   await saved(page)
   await context.setOffline(false)
   await page.reload()
+  await initialized(page)
   await entityCount(page, 1)
   expect(errors).toEqual([])
 })
@@ -150,6 +160,7 @@ test('manages multiple blueprints and restores the active blueprint in a new tab
   await saved(page)
   const reopened = await context.newPage()
   await reopened.goto('/')
+  await initialized(reopened)
   await expect(reopened.getByRole('heading', { name: 'Untitled blueprint', exact: true })).toBeVisible()
   await entityCount(reopened, 1)
   await reopened.getByRole('button', { name: 'My first blueprint', exact: true }).click()
@@ -158,6 +169,7 @@ test('manages multiple blueprints and restores the active blueprint in a new tab
   await reopened.getByRole('dialog').getByRole('button', { name: 'Delete blueprint', exact: true }).click()
   await saved(reopened)
   await reopened.reload()
+  await initialized(reopened)
   await expect(reopened.getByLabel('Local blueprints').getByRole('listitem')).toHaveCount(1)
 })
 
@@ -184,6 +196,7 @@ test('restricts rotation to directional entities and keeps fixed machines uprigh
   await page.keyboard.press('r')
   await saved(page)
   await page.reload()
+  await initialized(page)
   await expect(page.locator('canvas')).toBeVisible()
   await entityCount(page, 2)
   await page.getByLabel('Placed entities').getByRole('button').nth(1).click()
@@ -205,6 +218,7 @@ test('restricts rotation to directional entities and keeps fixed machines uprigh
   await expect(inspector).toContainText('South')
   await saved(page)
   await page.reload()
+  await initialized(page)
   await expect(page.locator('canvas')).toBeVisible()
   await page.getByLabel('Placed entities').getByRole('button').first().click()
   await expect(inspector).toContainText('South')
@@ -246,6 +260,7 @@ test('reports failed saves, preserves the draft and retries without losing edits
   await saved(page)
   await expect(page.getByRole('alert')).toHaveCount(0)
   await page.reload()
+  await initialized(page)
   await entityCount(page, 1)
 })
 
@@ -259,6 +274,7 @@ test('restores saved work after closing and restarting the browser', async ({ br
   try {
     const page = await first.newPage()
     await page.goto('http://127.0.0.1:5174')
+    await initialized(page)
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 })
     await page.getByRole('button', { name: 'Stone furnace 2 × 2 tiles', exact: true }).click()
     await clickTile(page, 0, 0)
@@ -268,6 +284,7 @@ test('restores saved work after closing and restarting the browser', async ({ br
   try {
     const page = await second.newPage()
     await page.goto('http://127.0.0.1:5174')
+    await initialized(page)
     await expect(page.getByRole('heading', { name: 'My first blueprint', exact: true })).toBeVisible()
     await entityCount(page, 1)
     await page.getByLabel('Placed entities').getByRole('button').click()

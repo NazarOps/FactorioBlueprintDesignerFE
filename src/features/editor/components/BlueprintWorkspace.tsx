@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
-export const BlueprintWorkspace = () => {
+type BlueprintWorkspaceProps = { readonly onReady: () => void; readonly onError: () => void }
+
+export const BlueprintWorkspace = (props: BlueprintWorkspaceProps) => {
+  const onReady = props.onReady
+  const onError = props.onError
   const hostRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -13,10 +17,10 @@ export const BlueprintWorkspace = () => {
       .then(({ createBlueprintRenderer }) => createBlueprintRenderer(host, controller.signal))
       .then((cleanup) => {
         if (controller.signal.aborted) cleanup()
-        else { dispose = cleanup; setStatus('ready') }
-      }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
+        else { dispose = cleanup; setStatus('ready'); onReady() }
+      }).catch(() => { if (!controller.signal.aborted) { setStatus('error'); onError() } })
     return () => { controller.abort(); dispose?.() }
-  }, [])
+  }, [onReady, onError])
 
   return (
     <div className="absolute inset-0" ref={hostRef} data-testid="workspace">

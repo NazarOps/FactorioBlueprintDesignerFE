@@ -163,3 +163,36 @@ References: [#41](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues
 
 - Documented the expanded editor scope in the V1 requirements and [entity catalog guide](docs/entity-catalog.md), including the exact definition source, regeneration command, categories, rotation limitations and deferred entity types. Updated the README's asset path and palette description.
 - Added the reviewed [palette screenshot](docs/screenshots/expanded-entity-palette.png). Documentation and screenshot changes do not modify the already-validated application/test code. Final documentation/staged diff checks passed; the user's separate `AGENTS.md` edit is not included in the palette commits.
+
+## Branded startup and sprite caching — 2026-11-29
+
+Branch: `feat/44-startup-loading-screen`, created from refreshed `origin/master` at `5bbd6cb`. The working tree was clean before starting. Reviewed the full frontend backlog and the relevant #8/#10/#12 acceptance criteria; created [#44](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/44) for the user's newly requested startup screen and sprite cache. Supports FR-07, FR-15 through FR-19, NFR-01/NFR-06/NFR-08 through NFR-10 and the existing M1 work in #8, #10, #12 and #27.
+
+### Sprite cache foundation
+
+- Migrated the native IndexedDB schema from version 1 to version 2 by adding a disposable `assets` store. Blueprint records and their schema remain intact. Versioned sprite blobs are validated independently of workspace data; writes resolve only when their transaction commits.
+- Added four storage integration tests for the version 1 upgrade with existing work, blob persistence across connections, obsolete/malformed entries, replacement isolation and aborted-write recovery.
+- Foundation validation: `npm.cmd test` passed **271 tests across five files**. Lint and production build passed with the cache foundation present. The loader integration and final browser results are recorded in the follow-up below; no milestone or related issue closure is implied.
+
+### Loading screen integration
+
+- Added a full-screen industrial loader using `public/branding/logo.png`, an amber determinate progress bar, an animated indicator and current-task text. Progress counts workspace hydration, renderer-code loading, cache lookup, each of the 118 sprite preparations, cache completion and the renderer's actual ready callback. It has no simulated progress timer or minimum display delay.
+- Read cached sprite blobs, decode images and reuse them in both the DOM palette and Pixi textures. Six workers fetch only missing/invalid sprites. The optional sprite network phase has a shared 15-second deadline; unavailable images prepare schematic fallbacks. Versioned cache replacement, decoding and transaction failures cannot overwrite blueprint records.
+- Returning visits with a complete cache make **zero sprite network requests**. Corrupt/missing entries are fetched again. Cache-write errors and missing images leave the editor usable with explicit feedback. Storage hydration errors keep existing data untouched and offer retry; renderer/code failures offer reload recovery.
+- Keep editor DOM controls inert and hidden from assistive technology, and keyboard commands disabled, until startup finishes. Respect reduced motion and fit the loader at 360 × 640. An empty saved library can finish without mounting a canvas. React StrictMode remains enabled and shares the asynchronous startup operation.
+- Updated the requirements and README for the user's requested startup behavior, cache invalidation and offline boundary. Reviewed [desktop](docs/screenshots/startup-loading.png) and [small-screen](docs/screenshots/startup-loading-small.png) captures from successful browser checks.
+
+### Actual final validation
+
+- `npm.cmd test`: **271 tests passed across five files**, including the four new migration/cache tests.
+- `npm.cmd run lint`: **passed**, with no remaining lint warnings.
+- `npm.cmd run test:e2e`: **15 Chromium workflows passed in 1.9 minutes**: all nine existing editor workflows plus six startup tests. Coverage includes completion-based progress, inaccessible editor controls before handoff, cold/warm requests (118 → 0), restoration of a renamed workspace, offline-after-load use, corrupt/missing cache repair, missing-sprite fallback, failed cache transactions, storage retry, renderer failure, reduced motion, small layout, autosave and browser restart.
+- Earlier browser runs exposed startup assertions using a five-second interaction timeout before initialization finished. Added explicit waits for the accessible editor handoff after navigation/reload; existing editor assertions are preserved. The renderer-failure fixture was also corrected to disable Pixi's Canvas/WebGPU fallbacks as well as WebGL. The final complete run above includes both corrections. Early test setup/type errors were fixed before the successful storage suite and type check.
+- `npm.cmd run build`: **passed** (TypeScript project checks and Vite production build). Vite emitted a plugin timing advisory for copying the existing public assets; no application build errors remain.
+- `git diff --check`: **passed** after the final application, test and documentation changes.
+
+### Remaining boundaries
+
+- Browser automation for this change targets Chromium. Other browser engines and quantitative load-time targets have not been accepted; zero warm sprite requests is verified without claiming a fixed startup duration.
+- This cache covers optional sprites, not the application shell. No service worker/PWA first-load offline support is added. Clearing browser storage removes both local work and cached sprites.
+- The existing Milestone 1 acceptance gaps, Milestone 2 import/export and compatibility decisions remain open. No related issue or milestone is closed. Cache foundation commit: `1e8360a` — `feat(storage): cache startup sprite blobs in IndexedDB` (Refs: #44, #10).
