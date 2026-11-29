@@ -3,8 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { createSaveQueue, loadWorkspace, saveWorkspace } from './blueprintStorage'
 import type { WorkspaceSnapshot } from './blueprintStorage'
 import { createBlueprint } from '../blueprint.types'
+import { PROTOTYPES } from '../entityDefinitions'
 
 describe('IndexedDB workspace storage', () => {
+  it('saves and restores every expanded prototype without dropping the document', async () => {
+    const blueprint = createBlueprint('Expanded catalog')
+    blueprint.entities = PROTOTYPES.map((prototype, index) => ({
+      id: `building-${index}`, prototype, x: index * 12, y: -12, direction: 0,
+    }))
+    const snapshot: WorkspaceSnapshot = { schemaVersion: 1, activeId: blueprint.id, blueprints: [blueprint] }
+    await saveWorkspace(snapshot)
+    expect(await loadWorkspace()).toEqual(snapshot)
+  })
+
   it('round-trips names, positions, directions and deletion in a new database connection', async () => {
     const blueprint = createBlueprint('Ironworks')
     blueprint.entities.push({ id: 'belt', prototype: 'transport-belt', x: -4, y: 6, direction: 3 })

@@ -1,9 +1,7 @@
 import { z } from 'zod'
+import { PROTOTYPES } from './entityDefinitions'
 
-export const PROTOTYPES = [
-  'transport-belt', 'fast-transport-belt', 'inserter', 'fast-inserter',
-  'assembling-machine-1', 'stone-furnace', 'wooden-chest', 'steel-chest', 'small-electric-pole',
-] as const
+export { PROTOTYPES } from './entityDefinitions'
 
 export const entitySchema = z.object({
   id: z.string().min(1),

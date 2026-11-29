@@ -1,26 +1,28 @@
-import type { Prototype } from '../../blueprints'
+import { ENTITY_CATEGORIES, ENTITY_DEFINITIONS, PROTOTYPES } from '../../blueprints/entityDefinitions'
+import type { EntityCategory, EntityMetadata, Prototype } from '../../blueprints/entityDefinitions'
 
-export type EntityDefinition = {
-  name: string
-  category: 'Logistics' | 'Production' | 'Storage' | 'Power'
-  width: number
-  height: number
-  rotatable: boolean
-  color: number
-  symbol: string
+export type EntityDefinition = EntityMetadata & { readonly color: number; readonly symbol: string }
+
+const CATEGORY_VISUALS: Record<EntityCategory, { color: number; symbol: string }> = {
+  Logistics: { color: 0xd6ae49, symbol: '≋' },
+  Production: { color: 0x7897ad, symbol: '⚙' },
+  Storage: { color: 0xaf8256, symbol: '▣' },
+  Power: { color: 0x95aa76, symbol: 'ϟ' },
+  Fluids: { color: 0x50a7c8, symbol: '◈' },
+  Defense: { color: 0xd76954, symbol: '◇' },
+  Circuits: { color: 0x82bba0, symbol: '⊞' },
+  Space: { color: 0xb497d6, symbol: '✦' },
+  Sandbox: { color: 0xaab4bd, symbol: '□' },
 }
 
-export const ENTITY_CATALOG: Record<Prototype, EntityDefinition> = {
-  'transport-belt': { name: 'Transport belt', category: 'Logistics', width: 1, height: 1, rotatable: true, color: 0xd6ae49, symbol: '≋' },
-  'fast-transport-belt': { name: 'Fast transport belt', category: 'Logistics', width: 1, height: 1, rotatable: true, color: 0xd76954, symbol: '≋' },
-  inserter: { name: 'Inserter', category: 'Logistics', width: 1, height: 1, rotatable: true, color: 0xe2af42, symbol: '↗' },
-  'fast-inserter': { name: 'Fast inserter', category: 'Logistics', width: 1, height: 1, rotatable: true, color: 0x50a7c8, symbol: '↗' },
-  'assembling-machine-1': { name: 'Assembling machine 1', category: 'Production', width: 3, height: 3, rotatable: false, color: 0x7897ad, symbol: '⚙' },
-  'stone-furnace': { name: 'Stone furnace', category: 'Production', width: 2, height: 2, rotatable: false, color: 0xc28e68, symbol: '♨' },
-  'wooden-chest': { name: 'Wooden chest', category: 'Storage', width: 1, height: 1, rotatable: false, color: 0xaf8256, symbol: '▣' },
-  'steel-chest': { name: 'Steel chest', category: 'Storage', width: 1, height: 1, rotatable: false, color: 0xaab4bd, symbol: '▣' },
-  'small-electric-pole': { name: 'Small electric pole', category: 'Power', width: 1, height: 1, rotatable: false, color: 0x95aa76, symbol: 'ϟ' },
-}
+// Every validated prototype receives its rendering metadata from the same map.
+export const ENTITY_CATALOG = Object.fromEntries(PROTOTYPES.map((prototype) => [
+  prototype,
+  { ...ENTITY_DEFINITIONS[prototype], ...CATEGORY_VISUALS[ENTITY_DEFINITIONS[prototype].category] },
+])) as Record<Prototype, EntityDefinition>
 
-export const CATEGORIES = ['All entities', 'Logistics', 'Production', 'Storage', 'Power'] as const
+export const entitySpriteUrl = (prototype: Prototype): string =>
+  `${import.meta.env.BASE_URL}assets/factorio/entity/${prototype}.png`
+
+export const CATEGORIES = ['All entities', ...ENTITY_CATEGORIES] as const
 export const DIRECTIONS = ['North', 'East', 'South', 'West'] as const
