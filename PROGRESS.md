@@ -163,3 +163,13 @@ References: [#41](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues
 
 - Documented the expanded editor scope in the V1 requirements and [entity catalog guide](docs/entity-catalog.md), including the exact definition source, regeneration command, categories, rotation limitations and deferred entity types. Updated the README's asset path and palette description.
 - Added the reviewed [palette screenshot](docs/screenshots/expanded-entity-palette.png). Documentation and screenshot changes do not modify the already-validated application/test code. Final documentation/staged diff checks passed; the user's separate `AGENTS.md` edit is not included in the palette commits.
+
+## Branded startup and sprite caching — 2026-11-29
+
+Branch: `feat/44-startup-loading-screen`, created from refreshed `origin/master` at `5bbd6cb`. The working tree was clean before starting. Reviewed the full frontend backlog and the relevant #8/#10/#12 acceptance criteria; created [#44](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/44) for the user's newly requested startup screen and sprite cache. Supports FR-07, FR-15 through FR-19, NFR-01/NFR-06/NFR-08 through NFR-10 and the existing M1 work in #8, #10, #12 and #27.
+
+### Sprite cache foundation
+
+- Migrated the native IndexedDB schema from version 1 to version 2 by adding a disposable `assets` store. Blueprint records and their schema remain intact. Versioned sprite blobs are validated independently of workspace data; writes resolve only when their transaction commits.
+- Added four storage integration tests for the version 1 upgrade with existing work, blob persistence across connections, obsolete/malformed entries, replacement isolation and aborted-write recovery.
+- Foundation validation: `npm.cmd test` passed **271 tests across five files**. Lint and production build passed with the cache foundation present. The loader integration and final browser results are recorded in the follow-up below; no milestone or related issue closure is implied.

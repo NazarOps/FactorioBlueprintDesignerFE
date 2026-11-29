@@ -1,12 +1,16 @@
 const DATABASE_NAME = 'factorio-blueprint-designer'
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 export const WORKSPACE_STORE = 'workspace'
+export const ASSET_STORE = 'assets'
 
 export const openDatabase = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
   const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
   request.onupgradeneeded = () => {
     if (!request.result.objectStoreNames.contains(WORKSPACE_STORE)) {
       request.result.createObjectStore(WORKSPACE_STORE)
+    }
+    if (!request.result.objectStoreNames.contains(ASSET_STORE)) {
+      request.result.createObjectStore(ASSET_STORE)
     }
   }
   request.onsuccess = () => {
