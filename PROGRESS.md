@@ -231,3 +231,10 @@ Branch: `feat/8-welcome-guest-routing`, created from refreshed `origin/master` a
 - Updated README features/roadmap, architecture, tech-stack and testing guides to describe the implemented routes, navigation protection, designated component tooling, actual CI commands and production SPA fallback. Filled AGENTS.md's project placeholders with the verified existing Frontend issues project #11.
 - Reviewed and included [desktop welcome](docs/screenshots/welcome-screen.png), [small welcome](docs/screenshots/welcome-screen-small.png), and [navigation storage failure](docs/screenshots/navigation-save-error.png) captures from the passing browser suite. Test palette icons use distributable synthetic sprites; original Factorio assets remain ignored. The screenshots verify the layout and messaging, not a new performance or visual-regression threshold.
 - Implementation commit: `ed53650` — `feat(client): add durable guest routing and welcome screen` (Refs: #8). Final staged whitespace checks passed; the only source edit after the successful suites removed an extra blank line at EOF.
+
+### Review handoff
+
+- Documentation/screenshots commit: `4f1f9f1` — `docs(client): document guest routes and validation evidence` (Refs: #8).
+- Pushed `feat/8-welcome-guest-routing` and opened [PR #48](https://github.com/NazarOps/FactorioBlueprintDesignerFE/pull/48) against `master`, including behavior, validation and screenshots. The PR is open for review; nothing has been merged or deployed.
+- After opening the PR, moved #8 from **In Progress** to **In Review** on Frontend issues project #11 and verified the project item through GitHub CLI. Done remains reserved for merge and acceptance. No unrelated issue/project statuses changed.
+- Local lint, build, all 276 tests, all 20 Chromium workflows, production-preview smoke and staged whitespace checks passed. GitHub's Validate Frontend check was observed running on the PR; its eventual result must be checked before merge. This publication record changes documentation only.
