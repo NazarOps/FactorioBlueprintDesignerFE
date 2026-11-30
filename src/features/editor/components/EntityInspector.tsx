@@ -50,7 +50,7 @@ export const EntityInspector = () => {
           </button></li>)}
         </ul>
       </div>
-      <div className="mt-auto border-t border-line p-5 text-xs leading-relaxed text-muted">Layout planning only. Terrain, fluid and belt connections, recipes, circuits and power networks are not simulated. Rails and vehicles are deferred.</div>
+      <div className="mt-auto border-t border-line p-5 text-xs leading-relaxed text-muted">Layout planning with connected belt, pipe, heat pipe and wall graphics. Production, fluid flow, recipes, circuits and power networks are not simulated. Rails and vehicles are deferred.</div>
     </aside>
   )
 }

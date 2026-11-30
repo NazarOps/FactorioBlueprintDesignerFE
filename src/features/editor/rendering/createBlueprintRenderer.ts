@@ -6,6 +6,12 @@ import { canPlace, containsTile, footprint } from '../domain/placement'
 import { directionForPrototype } from '../domain/rotation'
 import { entitiesInSelection, moveSelection, selectionBounds } from '../domain/selection'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
+import { beltInputs, beltShape, indexBelts, isTransportBelt } from '../domain/beltConnections'
+import type { BeltIndex } from '../domain/beltConnections'
+import { drawTransportBelt } from './drawTransportBelt'
+import { connectedPorts, isConnectedTile } from '../domain/entityConnections'
+import type { ConnectedPorts } from '../domain/entityConnections'
+import { drawConnectedEntity, drawConnectionAdapters } from './drawConnectedEntity'
 
 const TILE_SIZE = 40
 const MIN_ZOOM = 0.3
@@ -63,13 +69,23 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   const hitAt = (tile: Tile) => activeBlueprint(useEditorStore.getState())?.entities
     .findLast((entity) => containsTile(entity, tile.x, tile.y))
 
-  const drawEntity = (entity: Entity) => {
+  const drawEntity = (entity: Entity, belts: BeltIndex, connections: ConnectedPorts) => {
+    if (isTransportBelt(entity.prototype)) {
+      entitiesLayer.addChild(drawTransportBelt(entity, beltShape(entity, belts), TILE_SIZE, beltInputs(entity, belts)))
+      return
+    }
+    const ports = connections.get(entity.id) ?? []
+    if (isConnectedTile(entity.prototype)) {
+      entitiesLayer.addChild(drawConnectedEntity(entity, ports, TILE_SIZE))
+      return
+    }
     const definition = ENTITY_CATALOG[entity.prototype]
     const direction = directionForPrototype(entity.prototype, entity.direction)
     const size = footprint(entity)
     const w = size.width * TILE_SIZE
     const h = size.height * TILE_SIZE
     const container = new Container({ x: entity.x * TILE_SIZE, y: entity.y * TILE_SIZE })
+    if (ports.length) container.addChild(drawConnectionAdapters(entity, ports, TILE_SIZE))
     const shape = new Graphics()
     shape.roundRect(3, 3, w - 6, h - 6, 3).fill({ color: definition.color, alpha: 0.18 })
       .stroke({ color: definition.color, width: 1.5, alpha: 0.8 })
@@ -123,8 +139,10 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
         .stroke({ color: y === 0 ? 0x53606a : y % 5 === 0 ? 0x354149 : 0x293238, width: 1 / zoom })
     }
     for (const child of entitiesLayer.removeChildren()) child.destroy({ children: true })
+    const belts = indexBelts(document?.entities ?? [])
+    const connections = connectedPorts(document?.entities ?? [])
     for (const entity of document?.entities ?? []) {
-      drawEntity(entity)
+      drawEntity(entity, belts, connections)
       if (selection.has(entity.id)) {
         const size = footprint(entity)
         overlay.rect(entity.x * TILE_SIZE + 1, entity.y * TILE_SIZE + 1,

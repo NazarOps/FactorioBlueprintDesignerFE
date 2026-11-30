@@ -27,6 +27,7 @@ No account or backend connection is required for local editing.
 - Searchable palette with 118 building types across nine categories, including Space Age entities.
 - Entity placement, selection, movement, rotation, and removal.
 - Grid snapping and collision detection.
+- Connected transport belts, pipes, heat pipes and walls, with neighbor-aware corners, junctions and fixed machine ports. See the [connection scope](docs/entity-catalog.md#connected-graphics).
 - Placement previews with visual validation feedback.
 - Undo and redo functionality.
 - Camera panning, zooming, and layout fitting.
