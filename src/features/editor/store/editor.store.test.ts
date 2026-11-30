@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { activeBlueprint, useEditorStore } from './editor.store'
+import { activeBlueprint, rotationTarget, useEditorStore } from './editor.store'
 import type { Direction, Prototype } from '../../blueprints'
 import { directionForPrototype } from '../domain/rotation'
 import { PROTOTYPES } from '../../blueprints/entityDefinitions'
@@ -14,6 +14,85 @@ beforeEach(() => {
 })
 
 describe('editor commands', () => {
+  it('deduplicates selection, ignores missing IDs and keeps selection out of document history/revisions', () => {
+    store.getState().place(0, 0)
+    store.getState().place(1, 0)
+    const ids = current()?.entities.map((entity) => entity.id) ?? []
+    const before = store.getState()
+    store.getState().selectMany([...ids, ids[0], 'missing'])
+    expect(store.getState().selectedIds).toEqual(ids)
+    expect(store.getState().blueprints).toBe(before.blueprints)
+    expect(store.getState().past).toBe(before.past)
+    expect(store.getState().revision).toBe(before.revision)
+    store.getState().select(ids[0])
+    expect(store.getState().selectedIds).toEqual([ids[0]])
+    store.getState().select(null)
+    expect(store.getState().selectedIds).toEqual([])
+  })
+
+  it('moves a selected group atomically with one history entry and leaves unrelated entities unchanged', () => {
+    store.getState().place(0, 0)
+    store.getState().place(1, 0)
+    store.getState().place(5, 0)
+    const before = store.getState()
+    const original = current()?.entities ?? []
+    store.getState().selectMany(original.slice(0, 2).map((entity) => entity.id))
+    store.getState().moveSelected(1, 0)
+    expect(current()?.entities).toEqual([{ ...original[0], x: 1 }, { ...original[1], x: 2 }, original[2]])
+    expect(store.getState().past).toHaveLength(before.past.length + 1)
+    expect(store.getState().revision).toBe(before.revision + 1)
+    store.getState().undo()
+    expect(current()?.entities).toEqual(original)
+    expect(store.getState().selectedIds).toEqual([])
+    store.getState().redo()
+    expect(current()?.entities.map((entity) => entity.x)).toEqual([1, 2, 5])
+  })
+
+  it('rejects an entire group move when one destination is occupied and ignores no-op moves', () => {
+    store.getState().place(0, 0)
+    store.getState().place(1, 0)
+    store.getState().place(3, 0)
+    store.getState().selectMany(current()?.entities.slice(0, 2).map((entity) => entity.id) ?? [])
+    const before = store.getState()
+    store.getState().moveSelected(2, 0)
+    expect(store.getState().notice).toContain('blocked')
+    expect(store.getState().blueprints).toBe(before.blueprints)
+    expect(store.getState().past).toBe(before.past)
+    expect(store.getState().revision).toBe(before.revision)
+    store.getState().moveSelected(0, 0)
+    expect(store.getState().revision).toBe(before.revision)
+  })
+
+  it('deletes a group in one undoable operation and erases only an explicitly targeted entity', () => {
+    for (const x of [0, 1, 2]) store.getState().place(x, 0)
+    const original = current()?.entities ?? []
+    store.getState().selectMany(original.slice(0, 2).map((entity) => entity.id))
+    store.getState().remove(original[2].id)
+    expect(store.getState().selectedIds).toEqual(original.slice(0, 2).map((entity) => entity.id))
+    const before = store.getState()
+    store.getState().remove()
+    expect(current()?.entities).toEqual([])
+    expect(store.getState().selectedIds).toEqual([])
+    expect(store.getState().past).toHaveLength(before.past.length + 1)
+    store.getState().undo()
+    expect(current()?.entities).toEqual(original.slice(0, 2))
+  })
+
+  it('does not rotate a group and clears selection on document and palette changes', () => {
+    store.getState().place(0, 0)
+    store.getState().place(1, 0)
+    store.getState().selectMany(current()?.entities.map((entity) => entity.id) ?? [])
+    const before = store.getState()
+    expect(rotationTarget(before)).toBeUndefined()
+    store.getState().rotate()
+    expect(store.getState()).toBe(before)
+    store.getState().choosePrototype('pump')
+    expect(store.getState().selectedIds).toEqual([])
+    store.getState().selectMany(current()?.entities.map((entity) => entity.id) ?? [])
+    store.getState().newBlueprint()
+    expect(store.getState().selectedIds).toEqual([])
+  })
+
   it.each(PROTOTYPES)('places, moves, rotates or rejects rotation, and removes %s', (prototype) => {
     store.getState().choosePrototype(prototype)
     store.getState().place(-10, -10)

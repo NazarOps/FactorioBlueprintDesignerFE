@@ -148,16 +148,18 @@ See [Entity catalog](docs/entity-catalog.md) for the building scope, local catal
 | Select / Place | V / B |
 | Erase / Pan | E / H |
 | Rotate clockwise | R |
-| Remove selected entity | Delete / Backspace |
+| Remove selected entities | Delete / Backspace |
 | Undo | Ctrl/Command + Z |
 | Redo | Ctrl/Command + Shift + Z |
 | Pan | Space + Drag / Middle mouse drag |
 | Zoom | Mouse wheel |
 | Fit layout | Home |
 | Deselect / Cancel drag | Escape |
-| Move selected entity | Arrow keys with grid focused |
+| Move selected entities | Arrow keys with grid focused |
 
 Keyboard shortcuts do not interfere with typing in form fields.
+
+In Select mode (V), hold left click and drag from empty grid space to box select multiple entities. Footprints overlapping the rectangle are selected, including partially covered buildings. Drag any selected entity to move the group; blocked moves keep the whole group in place. Delete removes the selection and undo restores it in one step. Click an unselected entity to inspect it alone, click empty space or press Escape to clear, and select a single entity to rotate it.
 
 ## Local Persistence
 

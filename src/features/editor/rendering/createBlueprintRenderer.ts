@@ -4,14 +4,17 @@ import { ENTITY_CATALOG } from '../domain/entityCatalog'
 import { getSpriteAsset } from './spriteAssets'
 import { canPlace, containsTile, footprint } from '../domain/placement'
 import { directionForPrototype } from '../domain/rotation'
+import { entitiesInSelection, moveSelection, selectionBounds } from '../domain/selection'
 import { activeBlueprint, useEditorStore } from '../store/editor.store'
 
 const TILE_SIZE = 40
 const MIN_ZOOM = 0.3
 const MAX_ZOOM = 2.5
+const SELECTION_DRAG_THRESHOLD = 4
 type Tile = { x: number; y: number }
 type Drag = { kind: 'pan'; x: number; y: number } |
-  { kind: 'entity'; id: string; offset: Tile; candidate: Tile }
+  { kind: 'entity'; start: Tile; delta: Tile } |
+  { kind: 'selection'; start: Tile; end: Tile; screenStart: Tile; active: boolean }
 
 export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSignal): Promise<() => void> => {
   const app = new Application()
@@ -23,7 +26,7 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   if (signal.aborted) { app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true }); return () => undefined }
 
   const canvas = app.canvas
-  canvas.setAttribute('aria-label', 'Blueprint grid. Choose an entity to place; select and drag to move. Use toolbar commands to edit.')
+  canvas.setAttribute('aria-label', 'Blueprint grid. In Select mode, hold left click and drag from empty space to select multiple entities. Drag selected entities to move. Use toolbar commands to edit.')
   canvas.tabIndex = 0
   canvas.style.touchAction = 'none'
   canvas.style.display = 'block'
@@ -48,10 +51,14 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   let height = host.clientHeight
   let zoom = 1
 
-  const tileAt = (event: PointerEvent): Tile => {
+  const pointAt = (event: PointerEvent): Tile => {
     const bounds = canvas.getBoundingClientRect()
     const point = world.toLocal(new Point(event.clientX - bounds.left, event.clientY - bounds.top))
-    return { x: Math.floor(point.x / TILE_SIZE), y: Math.floor(point.y / TILE_SIZE) }
+    return { x: point.x / TILE_SIZE, y: point.y / TILE_SIZE }
+  }
+  const tileAt = (event: PointerEvent): Tile => {
+    const point = pointAt(event)
+    return { x: Math.floor(point.x), y: Math.floor(point.y) }
   }
   const hitAt = (tile: Tile) => activeBlueprint(useEditorStore.getState())?.entities
     .findLast((entity) => containsTile(entity, tile.x, tile.y))
@@ -99,6 +106,8 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     if (disposed) return
     const state = useEditorStore.getState()
     const document = activeBlueprint(state)
+    const selection = new Set(drag?.kind === 'selection' && drag.active
+      ? entitiesInSelection(document?.entities ?? [], drag.start, drag.end) : state.selectedIds)
     grid.clear()
     overlay.clear()
     const left = Math.floor(-world.x / (TILE_SIZE * zoom)) - 1
@@ -116,7 +125,7 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     for (const child of entitiesLayer.removeChildren()) child.destroy({ children: true })
     for (const entity of document?.entities ?? []) {
       drawEntity(entity)
-      if (entity.id === state.selectedId) {
+      if (selection.has(entity.id)) {
         const size = footprint(entity)
         overlay.rect(entity.x * TILE_SIZE + 1, entity.y * TILE_SIZE + 1,
           size.width * TILE_SIZE - 2, size.height * TILE_SIZE - 2).stroke({ color: 0xf3b44b, width: 2 / zoom })
@@ -127,17 +136,27 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
       preview = { id: 'preview', prototype: state.prototype,
         direction: directionForPrototype(state.prototype, state.direction), ...hover }
     }
-    if (drag?.kind === 'entity') {
-      const draggedId = drag.id
-      const source = document?.entities.find((entity) => entity.id === draggedId)
-      if (source) preview = { ...source, ...drag.candidate }
-    }
     if (preview && document) {
       const size = footprint(preview)
       const color = canPlace(preview, document.entities) ? 0xf3b44b : 0xf07870
       overlay.rect(preview.x * TILE_SIZE + 2, preview.y * TILE_SIZE + 2,
         size.width * TILE_SIZE - 4, size.height * TILE_SIZE - 4)
         .fill({ color, alpha: 0.2 }).stroke({ color, width: 2 / zoom })
+    }
+    if (drag?.kind === 'entity' && document) {
+      const result = moveSelection(document.entities, state.selectedIds, drag.delta.x, drag.delta.y)
+      const color = result.valid ? 0xf3b44b : 0xf07870
+      for (const entity of result.entities.filter((item) => selection.has(item.id))) {
+        const size = footprint(entity)
+        overlay.rect(entity.x * TILE_SIZE + 2, entity.y * TILE_SIZE + 2,
+          size.width * TILE_SIZE - 4, size.height * TILE_SIZE - 4)
+          .fill({ color, alpha: 0.2 }).stroke({ color, width: 2 / zoom })
+      }
+    }
+    if (drag?.kind === 'selection' && drag.active) {
+      const bounds = selectionBounds(drag.start, drag.end)
+      overlay.rect(bounds.x * TILE_SIZE, bounds.y * TILE_SIZE, bounds.width * TILE_SIZE, bounds.height * TILE_SIZE)
+        .fill({ color: 0xf3b44b, alpha: 0.12 }).stroke({ color: 0xf3b44b, width: 1.5 / zoom })
     }
     canvas.style.cursor = drag?.kind === 'pan' ? 'grabbing'
       : state.tool === 'pan' || spacePressed ? 'grab' : state.tool === 'select' ? 'default' : 'crosshair'
@@ -191,9 +210,14 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     else if (state.tool === 'erase') { const hit = hitAt(tile); if (hit) state.remove(hit.id) }
     else {
       const entity = hitAt(tile)
-      state.select(entity?.id ?? null)
-      if (entity) drag = { kind: 'entity', id: entity.id,
-        offset: { x: tile.x - entity.x, y: tile.y - entity.y }, candidate: { x: entity.x, y: entity.y } }
+      if (entity) {
+        if (!state.selectedIds.includes(entity.id)) state.select(entity.id)
+        drag = { kind: 'entity', start: tile, delta: { x: 0, y: 0 } }
+      } else {
+        const point = pointAt(event)
+        drag = { kind: 'selection', start: point, end: point,
+          screenStart: { x: event.clientX, y: event.clientY }, active: false }
+      }
     }
     draw()
   }
@@ -205,22 +229,29 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
       world.y += event.clientY - drag.y
       drag = { kind: 'pan', x: event.clientX, y: event.clientY }
     } else if (drag?.kind === 'entity') {
-      drag.candidate = { x: hover.x - drag.offset.x, y: hover.y - drag.offset.y }
+      drag.delta = { x: hover.x - drag.start.x, y: hover.y - drag.start.y }
+    } else if (drag?.kind === 'selection') {
+      drag.end = pointAt(event)
+      drag.active ||= Math.hypot(event.clientX - drag.screenStart.x, event.clientY - drag.screenStart.y) >= SELECTION_DRAG_THRESHOLD
     }
     draw()
   }
   const cancel = () => {
     drag = null
-    if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
+    const capturedId = pointerId
     pointerId = null
+    if (capturedId !== null && canvas.hasPointerCapture(capturedId)) canvas.releasePointerCapture(capturedId)
     draw()
   }
   const handleUp = (event: PointerEvent) => {
     if (event.pointerId !== pointerId) return
-    if (drag?.kind === 'entity') {
-      useEditorStore.getState().move(drag.id, drag.candidate.x, drag.candidate.y)
-    }
+    handleMove(event)
+    const completed = drag
     cancel()
+    const state = useEditorStore.getState()
+    if (completed?.kind === 'entity') state.moveSelected(completed.delta.x, completed.delta.y)
+    if (completed?.kind === 'selection') state.selectMany(completed.active
+      ? entitiesInSelection(activeBlueprint(state)?.entities ?? [], completed.start, completed.end) : [])
   }
   const handleWheel = (event: WheelEvent) => {
     event.preventDefault()
@@ -251,6 +282,8 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   window.addEventListener('blur', handleBlur)
 
   const unsubscribe = useEditorStore.subscribe((state, previous) => {
+    if (drag && (state.tool !== previous.tool || state.revision !== previous.revision
+      || state.cameraCommand !== previous.cameraCommand || state.selectedIds !== previous.selectedIds)) cancel()
     if (state.activeId !== previous.activeId) { cancel(); hover = null; fit() }
     if (state.cameraCommand !== previous.cameraCommand) {
       if (state.cameraCommand.kind === 'fit') fit()
@@ -259,6 +292,7 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     draw()
   })
   const resize = new ResizeObserver(() => {
+    cancel()
     const nextWidth = host.clientWidth
     const nextHeight = host.clientHeight
     world.x += (nextWidth - width) / 2
