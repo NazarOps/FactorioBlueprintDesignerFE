@@ -20,8 +20,9 @@ const ready = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Factorio Blueprint Designer', exact: true })).toBeVisible({ timeout: 30000 })
   await expect(page.locator('canvas')).toBeVisible()
 }
-const start = async (page: Page, missingSprites = false) => {
+const start = async (page: Page, missingSprites = false, missingPrototype?: Prototype) => {
   await page.route('**/assets/factorio/entity/*.png', (route) => missingSprites
+    || (missingPrototype !== undefined && route.request().url().endsWith(`/${missingPrototype}.png`))
     ? route.abort() : route.fulfill({ contentType: 'image/svg+xml', body: SPRITE }))
   await page.goto('/editor')
   await ready(page)
@@ -78,6 +79,45 @@ const expectTrack = (colors: number[][]) => {
 const expectGround = (colors: number[][]) => {
   for (const color of colors) expect(Math.max(...color), `Expected ground, got ${color}`).toBeLessThan(55)
 }
+
+test('connected entities preserve available artwork on initial load and warm-cache restoration', async ({ page }) => {
+  let spriteRequests = 0
+  page.on('request', (request) => {
+    if (request.url().includes('/assets/factorio/entity/')) spriteRequests++
+  })
+  await start(page)
+  const placements = [
+    ['transport-belt', -4, -2], ['fast-transport-belt', -3, -2],
+    ['express-transport-belt', -2, -2], ['turbo-transport-belt', -1, -2],
+    ['pipe', 1, -2], ['heat-pipe', 2, -2], ['stone-wall', 3, -2],
+    ['gate', -3, 1], ['pipe-to-ground', -2, 1], ['infinity-pipe', 0, 1], ['heat-interface', 2, 1],
+  ] as const
+  for (const [prototype, x, y] of placements) {
+    await palette(page, prototype)
+    await clickTile(page, x, y)
+  }
+  const centers = placements.map(([, x, y]) => ({ x: x + 0.5, y: y + 0.5 }))
+  expect(await pixels(page, centers)).toEqual(placements.map(() => [239, 66, 239]))
+  const coldRequests = spriteRequests
+  await saved(page)
+  await page.reload()
+  await ready(page)
+  expect(spriteRequests).toBe(coldRequests)
+  expect(await pixels(page, centers)).toEqual(placements.map(() => [239, 66, 239]))
+})
+
+test('only entities with unavailable artwork use schematic-only graphics', async ({ page }) => {
+  await start(page, false, 'pipe')
+  await expect(page.getByRole('status').filter({ hasText: '1 sprite unavailable' })).toBeVisible()
+  await palette(page, 'transport-belt')
+  await clickTile(page, -1, 0)
+  await palette(page, 'pipe')
+  await clickTile(page, 1, 0)
+  const colors = await pixels(page, [{ x: -0.5, y: 0.5 }, { x: 1.5, y: 0.5 }])
+  expect(colors[0]).toEqual([239, 66, 239])
+  expect(colors[1]).not.toEqual([239, 66, 239])
+  expectTrack([colors[1]])
+})
 
 test('all belt tiers meet at tile edges in every flow direction, including zoom', async ({ page }) => {
   await start(page)

@@ -69,14 +69,31 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   const hitAt = (tile: Tile) => activeBlueprint(useEditorStore.getState())?.entities
     .findLast((entity) => containsTile(entity, tile.x, tile.y))
 
+  const addConnectedArtwork = (container: Container, texture: Texture | undefined, rotation: number) => {
+    if (!texture) return
+    const sprite = new Sprite(texture)
+    sprite.anchor.set(0.5)
+    sprite.width = TILE_SIZE * 0.9
+    sprite.height = TILE_SIZE * 0.9
+    sprite.rotation = rotation
+    container.addChild(sprite)
+  }
+
   const drawEntity = (entity: Entity, belts: BeltIndex, connections: ConnectedPorts) => {
+    const texture = textures.get(entity.prototype)
     if (isTransportBelt(entity.prototype)) {
-      entitiesLayer.addChild(drawTransportBelt(entity, beltShape(entity, belts), TILE_SIZE, beltInputs(entity, belts)))
+      const container = drawTransportBelt(entity, beltShape(entity, belts), TILE_SIZE, beltInputs(entity, belts))
+      // Supplied belt icons point east; the track container is oriented north
+      // before applying the entity direction. Preserve the original artwork.
+      addConnectedArtwork(container, texture, -Math.PI / 2)
+      entitiesLayer.addChild(container)
       return
     }
     const ports = connections.get(entity.id) ?? []
     if (isConnectedTile(entity.prototype)) {
-      entitiesLayer.addChild(drawConnectedEntity(entity, ports, TILE_SIZE))
+      const container = drawConnectedEntity(entity, ports, TILE_SIZE)
+      addConnectedArtwork(container, texture, directionForPrototype(entity.prototype, entity.direction) * Math.PI / 2)
+      entitiesLayer.addChild(container)
       return
     }
     const definition = ENTITY_CATALOG[entity.prototype]
@@ -92,7 +109,6 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     // A readable schematic remains available without copyrighted local assets.
     shape.roundRect(w * 0.25, h * 0.25, w * 0.5, h * 0.5, 2).fill({ color: definition.color, alpha: 0.65 })
     container.addChild(shape)
-    const texture = textures.get(entity.prototype)
     if (texture) {
       const sprite = new Sprite(texture)
       sprite.anchor.set(0.5)

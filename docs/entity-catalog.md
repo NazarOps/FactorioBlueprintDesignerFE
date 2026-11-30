@@ -20,17 +20,17 @@ This expansion defines the available layout choices. It does not finalize the Fa
 
 ## Local assets and regeneration
 
-The palette and ordinary canvas entities use `public/assets/factorio/entity/<prototype>.png`, with category-colored schematic fallbacks when an image is missing. Connected entities use procedural tracks/pipes/walls because the supplied images are inventory icons, not tileable world sprite sheets. No remote asset request or raw-data dump is needed at runtime.
+The palette and canvas use `public/assets/factorio/entity/<prototype>.png`, including connected entity types. Available original artwork is drawn over neighbor-aware connection geometry; only missing artwork produces schematic-only entities. The supplied images are inventory icons, not tileable world sprite sheets. No remote asset request or raw-data dump is needed at runtime. Existing cached sprite blobs remain valid after the rendering correction; no site-data or blueprint clearing is needed.
 
 ## Connected graphics
 
-Requested correction: [#61](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/61). Adjacent compatible entities meet at their tile edges. Runs, corners and junctions update after placement, rotation, movement, deletion, undo/redo and saved-work restoration, without adding saved fields or changing collision rules.
+Requested correction: [#61](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/61). Adjacent compatible entities meet at their tile edges, with available original artwork retained. Runs, corners and junctions update after placement, rotation, movement, deletion, undo/redo and saved-work restoration, without adding saved fields or changing collision rules. User review rejected the initial unconditional procedural replacement; that was an implementation assumption, not an approved request to replace the Factorio sprites.
 
 - All four surface belt tiers show two lanes and flow arrows. A single incoming side belt makes a corner when no rear belt feeds the receiver. Rear input or two side inputs leaves the receiving belt straight for side loading. Mixed tiers connect; neighboring belts pointing away and unrelated buildings do not affect corners.
 - Pipes/infinity pipes connect to facing default-fluid ports. Heat pipes/heat interfaces use a separate heat network. Stone walls join walls and gates along the gate's axis; diagonals and incompatible networks stay separate. Pipe-to-ground has one rotated surface port; underground links are not inferred.
 - [connectionPorts.ts](../src/features/editor/domain/connectionPorts.ts) contains compact fixed ports for 23 prototypes, including pumps, valves, tanks, boilers, generators, drills, reactors and heat exchangers. Ports rotate with their footprint. Pipes connect at the actual port tile rather than anywhere on a building's edge; connected building ports receive visible adapters.
 - Connection locations come from the supplied dump. See the official [pipe connection definitions](https://lua-api.factorio.com/latest/types/PipeConnectionDefinition.html), [wall prototype](https://lua-api.factorio.com/latest/prototypes/WallPrototype.html) and [belt prototype data](https://github.com/wube/factorio-data/blob/master/base/prototypes/entity/transport-belts.lua). This uses the existing catalog's four cardinal orientations and does not finalize the V1 game-version decision.
-- Procedural artwork is a simplified connection view. Recipe-dependent fluid boxes, special-category/linked ports, belt interactions with splitters/loaders/underground endpoints, electrical wires, throughput and fluid/heat simulation remain deferred. Assemblers and other ordinary buildings keep their existing footprint graphics and spacing.
+- The supplied 64×64 Factorio artwork stays visible on connected entities at 90% of a tile, above the continuous connection geometry. Belt icon arrows are oriented to the stored flow direction. Graphics beneath the icons remain simplified; exact game world/corner frames require world sprite sheets, which are not supplied and are not currently available from a local installation. Recipe-dependent fluid boxes, special-category/linked ports, belt interactions with splitters/loaders/underground endpoints, electrical wires, throughput and fluid/heat simulation remain deferred. Assemblers and other ordinary buildings keep their existing footprint graphics and spacing.
 
 Regenerate fixed port metadata after replacing the local prototype dump:
 
@@ -40,7 +40,7 @@ node scripts/generate-connection-ports.mjs
 
 The generator excludes recipe-dependent `fluid_boxes`, underground/linked connections and ports without the default fluid category. It writes only compact port facts; the original dump and sprite collection remain ignored.
 
-Reviewed examples: [four belt tiers](screenshots/connected-belts.png) and [pipes, heat pipes and walls](screenshots/connected-networks.png). These use procedural artwork with synthetic or missing palette sprites, rather than bundled original game assets.
+Fallback connection examples: [four belt tiers](screenshots/connected-belts.png) and [pipes, heat pipes and walls](screenshots/connected-networks.png). These show the schematic-only view when artwork is unavailable; available sprites now appear over this geometry. Original Factorio images remain ignored. A local actual-asset preview is captured under ignored `test-results/` for review.
 
 To regenerate the compact metadata after changing the local assets, provide the ignored `public/assets/factorio/data-raw-dump.json`, `entity-locale.json` and `entity/` images, then run:
 
