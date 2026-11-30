@@ -5,6 +5,16 @@ import type { Prototype } from '../src/features/blueprints/entityDefinitions.js'
 
 type Point = { x: number; y: number }
 const SPRITE = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#ef42ef"/></svg>'
+const rendererWarnings = new WeakMap<Page, string[]>()
+
+test.beforeEach(({ page }) => {
+  const warnings: string[] = []
+  rendererWarnings.set(page, warnings)
+  page.on('console', (message) => {
+    if (message.text().includes('PixiJS Deprecation Warning')) warnings.push(message.text())
+  })
+})
+test.afterEach(({ page }) => expect(rendererWarnings.get(page)).toEqual([]))
 
 const ready = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Factorio Blueprint Designer', exact: true })).toBeVisible({ timeout: 30000 })

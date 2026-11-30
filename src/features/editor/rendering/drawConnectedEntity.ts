@@ -15,6 +15,7 @@ export const drawConnectedEntity = (entity: Entity, ports: readonly ConnectionPo
     : entity.prototype === 'heat-pipe' || entity.prototype === 'heat-interface' ? 'heat' : 'fluid'
   const style = NETWORK_STYLE[network]
   const shape = new Graphics()
+  container.addChild(shape)
   const half = tileSize / 2
   const sides = ports.map((port) => port.direction)
   if (entity.prototype === 'gate') sides.push(entity.direction, ((entity.direction + 2) % 4) as Direction)
@@ -54,15 +55,14 @@ export const drawConnectedEntity = (entity: Entity, ports: readonly ConnectionPo
     hood.moveTo(-tileSize * 0.24, tileSize * 0.04).lineTo(tileSize * 0.24, tileSize * 0.04)
       .stroke({ color: 0x273330, width: 3 })
     hood.rotation = entity.direction * Math.PI / 2
-    shape.addChild(hood)
+    container.addChild(hood)
   }
   if (entity.prototype === 'gate') {
     const panel = new Graphics()
     for (const y of [-0.3, -0.1, 0.1, 0.3]) panel.rect(-tileSize * 0.23, y * tileSize, tileSize * 0.46, tileSize * 0.06).fill(0x4d5957)
     panel.rotation = entity.direction * Math.PI / 2
-    shape.addChild(panel)
+    container.addChild(panel)
   }
-  container.addChild(shape)
   return container
 }
 
