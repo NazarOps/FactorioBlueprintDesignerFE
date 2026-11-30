@@ -238,3 +238,32 @@ Branch: `feat/8-welcome-guest-routing`, created from refreshed `origin/master` a
 - Pushed `feat/8-welcome-guest-routing` and opened [PR #48](https://github.com/NazarOps/FactorioBlueprintDesignerFE/pull/48) against `master`, including behavior, validation and screenshots. The PR is open for review; nothing has been merged or deployed.
 - After opening the PR, moved #8 from **In Progress** to **In Review** on Frontend issues project #11 and verified the project item through GitHub CLI. Done remains reserved for merge and acceptance. No unrelated issue/project statuses changed.
 - Local lint, build, all 276 tests, all 20 Chromium workflows, production-preview smoke and staged whitespace checks passed. GitHub's Validate Frontend check was observed running on the PR; its eventual result must be checked before merge. This publication record changes documentation only.
+
+## Drag-box multi-entity selection — 2026-11-30
+
+Branch: `feat/59-drag-selection`, created from freshly fetched `origin/master` at `1596bf9` with a clean working tree. Read the V1 requirements, architecture/coding/testing guides, frontend backlog and relevant selection/move criteria before implementation. Created [#59](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/59) for the user's requested multi-selection extension, supporting [#14](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/14), [#15](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/15), [#16](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/16), [#21](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/21) and [#27](https://github.com/NazarOps/FactorioBlueprintDesignerFE/issues/27). Traceability: FR-09/FR-11/FR-12/FR-13, US-02, NFR-01/NFR-02/NFR-08/NFR-09/NFR-10.
+
+### Implemented behavior
+
+- Select (V): hold left click and drag from empty grid space to draw an amber rectangle. All footprints with positive-area overlap are highlighted live, including partially covered and rotated buildings. Selection works in every drag direction using world coordinates under pan/zoom; simple empty-space clicks clear selection.
+- On release, the toolbar reports the selection count, the inspector shows group controls, and every selected entity's list button exposes `aria-pressed`. Clicking an unselected entity or a placed-entity list button selects that entity alone. Clicking an already selected member preserves the group for dragging.
+- Drag any selected entity or use arrow keys with the grid focused to move the group. Shared pure validation checks the final layout, allowing movement into tiles vacated by other selected members. One blocked destination rejects the entire move; accepted moves preserve IDs/prototypes/directions and create one undo/autosave revision.
+- Delete/Backspace, the toolbar and inspector remove the selection as one undoable edit. Erase still removes only the targeted entity. Group rotation is disabled; a single selected directional entity retains its existing rotation controls.
+- Selection stays outside saved document data/history. Rectangle/move previews never autosave. Escape, pointer cancellation/capture loss, blur, changed tool/document/selection, camera commands/wheel zoom and resizing cancel pending drags. Document changes, undo/redo and palette choices clear selection.
+- Updated requirements, README and in-app help/hints. Reviewed the [drag rectangle](docs/screenshots/box-selection-drag.png) and [completed selection](docs/screenshots/box-selection.png) screenshots; these captures use synthetic sprite fixtures.
+
+### Actual validation
+
+- `npm.cmd test`: **289 tests passed across seven files**, including eight geometry/group-validation cases and five new store workflows for selection isolation, atomic movement/deletion, rejection, history and rotation boundaries.
+- `npm.cmd run lint`: **passed** after final application and browser-test changes.
+- `npm.cmd run build`: **passed**, including strict application/browser-spec TypeScript checks and the production bundle. Vite's existing public-asset copying phase emitted a plugin timing advisory; there were no build errors.
+- `npm.cmd run test:e2e`: **24 Chromium workflows passed in 3.5 minutes**. Includes all 20 prior editor/routing/startup workflows and four new selection workflows: group movement/deletion/history and persisted positions/removal; reverse selection with partial rotated footprints after zoom/pan; rectangle cancellation; and group move cancellation including actual native pointer-capture release. Saved work is verified after reload.
+- The initial targeted run reported three passing selection workflows but hung during managed Vite shutdown. The final complete run reused the running server and exited successfully. Cleaned up only this task's hung runner and temporary Vite process afterward; the existing development server was preserved.
+- `git diff --check`: **passed** before the documentation handoff; staged changes are checked again before commit.
+
+### Board, review and remaining boundaries
+
+- Inspected the actual Status field/options on **NazarOps / Frontend issues / project #11**, added #59, set it to **In Progress before implementation**, and verified that status through GitHub CLI. Assigned the existing V1 M1 milestone and enhancement label. No unrelated issue statuses changed.
+- Changes and commits remain local for manual user testing/approval under `AGENTS.md`'s Mandatory Local Review and Publication Approval. No push, PR, merge or issue closure is performed. #59 remains In Progress while awaiting local review.
+- Manual review: run `npm run dev`, open `/editor`, place several adjacent entities, press V and left-drag from empty space around them. Check outlines/count, drag a selected member, try a blocked group move, Delete/Undo, Escape, zoom/pan selection and save/reload. Rotation remains a single-entity action; box selection replaces the existing selection.
+- Automated coverage is Chromium only. User manual acceptance, other browser engines, quantitative performance limits and the broader #14/#27 acceptance gaps remain unverified. This enhancement does not declare either V1 milestone complete or add Factorio import/export.

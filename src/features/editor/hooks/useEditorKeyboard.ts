@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { activeBlueprint, useEditorStore } from '../store/editor.store'
+import { useEditorStore } from '../store/editor.store'
 
 export const useEditorKeyboard = (enabled = true) => {
   useEffect(() => {
@@ -25,9 +25,8 @@ export const useEditorKeyboard = (enabled = true) => {
       if (key === 'home') { event.preventDefault(); state.camera('fit') }
       if (target instanceof HTMLCanvasElement && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
         event.preventDefault()
-        const entity = activeBlueprint(state)?.entities.find((item) => item.id === state.selectedId)
-        if (entity) state.move(entity.id, entity.x + (event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0),
-          entity.y + (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0))
+        state.moveSelected(event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0,
+          event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0)
       }
     }
     window.addEventListener('keydown', handleKeyDown)

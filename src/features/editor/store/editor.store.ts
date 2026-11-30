@@ -4,6 +4,7 @@ import type { Blueprint, Direction, Entity, Prototype } from '../../blueprints'
 import { canPlace } from '../domain/placement'
 import { ENTITY_CATALOG } from '../domain/entityCatalog'
 import { directionForPrototype, rotateDirection } from '../domain/rotation'
+import { moveSelection } from '../domain/selection'
 
 export type Tool = 'select' | 'place' | 'erase' | 'pan'
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error' | 'load-error'
@@ -17,7 +18,7 @@ type EditorState = {
   tool: Tool
   prototype: Prototype
   direction: Direction
-  selectedId: string | null
+  selectedIds: string[]
   past: Entity[][]
   future: Entity[][]
   notice: string
@@ -30,6 +31,8 @@ type EditorState = {
   choosePrototype: (prototype: Prototype) => void
   setTool: (tool: Tool) => void
   select: (id: string | null) => void
+  selectMany: (ids: readonly string[]) => void
+  moveSelected: (dx: number, dy: number) => void
   place: (x: number, y: number) => void
   move: (id: string, x: number, y: number) => void
   rotate: () => void
@@ -43,7 +46,8 @@ export const activeBlueprint = (state: Pick<EditorState, 'blueprints' | 'activeI
   state.blueprints.find((blueprint) => blueprint.id === state.activeId)
 
 export const rotationTarget = (state: EditorState): Prototype | undefined => state.tool === 'place'
-  ? state.prototype : activeBlueprint(state)?.entities.find((entity) => entity.id === state.selectedId)?.prototype
+  ? state.prototype : state.selectedIds.length === 1
+    ? activeBlueprint(state)?.entities.find((entity) => entity.id === state.selectedIds[0])?.prototype : undefined
 
 export const useEditorStore = create<EditorState>((set, get) => {
   const commit = (entities: Entity[]) => {
@@ -57,7 +61,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       revision: state.revision + 1, notice: '',
     })
   }
-  const resetSelection = { selectedId: null, past: [], future: [], notice: '' }
+  const resetSelection = { selectedIds: [], past: [], future: [], notice: '' }
   return {
     blueprints: [], activeId: null, revision: 0, saveStatus: 'loading', storageError: null,
     tool: 'select', prototype: 'transport-belt', direction: 0,
@@ -83,9 +87,22 @@ export const useEditorStore = create<EditorState>((set, get) => {
       set((state) => ({ blueprints: state.blueprints.map((blueprint) => blueprint.id === state.activeId
         ? { ...blueprint, name: cleanName, updatedAt: Date.now() } : blueprint), revision: state.revision + 1 }))
     },
-    choosePrototype: (prototype) => set({ prototype, tool: 'place', selectedId: null, notice: '' }),
+    choosePrototype: (prototype) => set({ prototype, tool: 'place', selectedIds: [], notice: '' }),
     setTool: (tool) => set({ tool, notice: '' }),
-    select: (selectedId) => set({ selectedId, notice: '' }),
+    select: (id) => get().selectMany(id ? [id] : []),
+    selectMany: (ids) => {
+      const entities = activeBlueprint(get())?.entities ?? []
+      const requested = new Set(ids)
+      set({ selectedIds: entities.filter((entity) => requested.has(entity.id)).map((entity) => entity.id), notice: '' })
+    },
+    moveSelected: (dx, dy) => {
+      const state = get()
+      const entities = activeBlueprint(state)?.entities ?? []
+      if ((!dx && !dy) || !entities.some((entity) => state.selectedIds.includes(entity.id))) return
+      const result = moveSelection(entities, state.selectedIds, dx, dy)
+      if (!result.valid) { set({ notice: 'Move blocked: another entity occupies this footprint or the selection is outside workspace limits.' }); return }
+      commit(result.entities)
+    },
     place: (x, y) => {
       const state = get()
       const document = activeBlueprint(state)
@@ -115,18 +132,18 @@ export const useEditorStore = create<EditorState>((set, get) => {
         return
       }
       const entities = activeBlueprint(state)?.entities ?? []
-      const entity = state.tool === 'place' ? undefined : entities.find((item) => item.id === state.selectedId)
+      const entity = state.tool === 'place' ? undefined : entities.find((item) => item.id === state.selectedIds[0])
       if (!entity) { set({ direction: rotateDirection(state.direction), notice: '' }); return }
       const candidate = { ...entity, direction: rotateDirection(entity.direction) }
       if (!canPlace(candidate, entities)) { set({ notice: 'Rotation blocked by another entity.' }); return }
       commit(entities.map((item) => item.id === entity.id ? candidate : item))
     },
     remove: (id) => {
-      const target = id ?? get().selectedId
+      const targets = new Set(id ? [id] : get().selectedIds)
       const entities = activeBlueprint(get())?.entities ?? []
-      if (!entities.some((entity) => entity.id === target)) return
-      commit(entities.filter((entity) => entity.id !== target))
-      set({ selectedId: null })
+      if (!entities.some((entity) => targets.has(entity.id))) return
+      commit(entities.filter((entity) => !targets.has(entity.id)))
+      set({ selectedIds: get().selectedIds.filter((selected) => !targets.has(selected)) })
     },
     undo: () => {
       const state = get()
@@ -136,7 +153,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       set({ blueprints: state.blueprints.map((item) => item.id === document.id
         ? { ...item, entities, updatedAt: Date.now() } : item),
       past: state.past.slice(0, -1), future: [document.entities, ...state.future],
-      selectedId: null, revision: state.revision + 1, notice: '' })
+      selectedIds: [], revision: state.revision + 1, notice: '' })
     },
     redo: () => {
       const state = get()
@@ -146,7 +163,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       set({ blueprints: state.blueprints.map((item) => item.id === document.id
         ? { ...item, entities, updatedAt: Date.now() } : item),
       past: [...state.past, document.entities], future: state.future.slice(1),
-      selectedId: null, revision: state.revision + 1, notice: '' })
+      selectedIds: [], revision: state.revision + 1, notice: '' })
     },
     camera: (kind) => set((state) => ({ cameraCommand: { kind, sequence: state.cameraCommand.sequence + 1 } })),
   }

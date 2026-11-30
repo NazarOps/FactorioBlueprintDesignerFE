@@ -12,7 +12,7 @@ import { Modal } from '../shared/ui/Modal'
 
 type DialogState = { kind: 'rename' } | { kind: 'delete'; id: string } | { kind: 'help' } | null
 const SAVE_LABELS = { loading: 'Loading workspace…', saving: 'Saving…', saved: 'All changes saved', error: 'Changes not saved', 'load-error': 'Storage unavailable' }
-const TOOL_HINTS = { select: 'Click to select · Drag to move · R to rotate directional entities', place: 'Click to place · R to rotate directional entities · Esc to select', erase: 'Click an entity to remove it · Ctrl/⌘ Z to undo', pan: 'Drag to pan · Scroll to zoom' }
+const TOOL_HINTS = { select: 'Drag empty space to box select · Drag selection to move · Esc to clear', place: 'Click to place · R to rotate directional entities · Esc to select', erase: 'Click an entity to remove it · Ctrl/⌘ Z to undo', pan: 'Drag to pan · Scroll to zoom' }
 
 export const EditorScreen = () => {
   const navigation = useOutletContext<ApplicationOutletContext>()
@@ -116,7 +116,7 @@ export const EditorScreen = () => {
           <button className="bg-red-400 px-4 py-2 text-sm font-semibold text-workspace" onClick={() => { state.deleteBlueprint(deleteTarget.id); setDialog(null) }}>Delete blueprint</button></div>
       </Modal>}
       {dialog?.kind === 'help' && <Modal title="Your factory planning desk" onClose={() => setDialog(null)}>
-        <p className="mb-5 text-sm leading-relaxed text-muted">Pick an entity and click to place. Switch to Select to drag existing entities. An amber outline marks your selection; red previews mean the footprint is blocked.</p>
+        <p className="mb-5 text-sm leading-relaxed text-muted">Pick an entity and click to place. Switch to Select (V), then hold left click and drag from empty grid space to select several entities. Any footprint inside or crossing the rectangle is selected. Drag a selected entity to move the group; Delete removes the group. Click a different entity to select it alone, or click empty space to clear. Rotation applies to one entity at a time. Amber outlines mark selections; red previews mean the move is blocked.</p>
         <p className="mb-5 text-sm leading-relaxed text-muted">Directional entities such as belts, inserters, splitters and pumps can rotate. Fixed buildings stay upright. Recipe-dependent fluid connection rotation is not available.</p>
         <dl className="grid grid-cols-2 gap-y-3 text-sm">
           {Object.entries({ 'Select / Place': 'V / B', 'Erase / Pan': 'E / H', 'Rotate clockwise': 'R', 'Remove selected': 'Delete', 'Undo / Redo': 'Ctrl/⌘ Z / Shift Z', 'Pan the grid': 'Space + drag', 'Zoom': 'Mouse wheel', 'Fit blueprint': 'Home', 'Cancel / deselect': 'Escape' }).map(([label, keys]) => <div className="contents" key={label}><dt className="text-muted">{label}</dt><dd className="text-right font-mono text-xs">{keys}</dd></div>)}

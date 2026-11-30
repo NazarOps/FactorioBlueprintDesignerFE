@@ -14,10 +14,11 @@ export const EditorToolbar = () => {
       <ToolButton label="Erase (E)" icon="erase" active={state.tool === 'erase'} onClick={() => state.setTool('erase')} />
       <span className="mx-2 h-6 w-px bg-line" />
       <ToolButton label="Rotate clockwise (R)" icon="rotate" disabled={!canRotate} onClick={state.rotate} />
-      <ToolButton label="Delete selected (Del)" icon="trash" disabled={!state.selectedId} onClick={() => state.remove()} />
+      <ToolButton label="Delete selected (Del)" icon="trash" disabled={!state.selectedIds.length} onClick={() => state.remove()} />
       <span className="mx-2 h-6 w-px bg-line" />
       <ToolButton label="Undo (Ctrl/⌘ Z)" icon="undo" disabled={!state.past.length} onClick={state.undo} />
       <ToolButton label="Redo (Ctrl/⌘ Shift Z)" icon="redo" disabled={!state.future.length} onClick={state.redo} />
+      {state.tool === 'select' && <span role="status" className="ml-auto pl-2 text-xs text-muted">{state.selectedIds.length} selected</span>}
       {state.tool === 'place' && <span className="ml-auto hidden pl-2 text-xs text-muted 2xl:block">{ENTITY_CATALOG[state.prototype].name} · {canRotate ? DIRECTIONS[state.direction] : 'Cannot rotate'}</span>}
     </div>
   )
