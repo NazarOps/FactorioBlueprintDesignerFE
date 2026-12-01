@@ -10,6 +10,34 @@ const directions = (target: Entity, others: Entity[]) =>
   (connectedPorts([target, ...others]).get(target.id) ?? []).map((port) => port.direction).sort()
 
 describe('connected fluid, heat and wall graphics', () => {
+  it.each<Direction>([0, 1, 2, 3])('joins boiler water sides and steam outlet only at their actual ports, direction %i', (direction) => {
+    const boiler = entity('boiler', -5, 7, direction)
+    const expected = [
+      [[0, 1, 3], [2, 1, 1], [1, 0, 0]],
+      [[0, 0, 0], [0, 2, 2], [1, 1, 1]],
+      [[2, 0, 1], [0, 0, 3], [1, 1, 2]],
+      [[1, 2, 2], [1, 0, 0], [0, 1, 3]],
+    ][direction]
+    expect(entityPorts(boiler)).toEqual(expected.map(([x, y, side]) => ({
+      network: 'fluid', x: boiler.x + x, y: boiler.y + y, direction: side,
+    })))
+    const size = footprint(boiler)
+    const neighbors: Entity[] = []
+    for (let x = -1; x <= size.width; x++) for (let y = -1; y <= size.height; y++) {
+      if (x >= 0 && x < size.width && y >= 0 && y < size.height) continue
+      neighbors.push(entity('pipe', boiler.x + x, boiler.y + y))
+    }
+    expect(directions(boiler, neighbors)).toEqual(expected.map((port) => port[2]).sort())
+    // Only the three correct border neighbors receive a connection to the boiler.
+    for (const neighbor of neighbors) {
+      const expectedPort = expected.find(([x, y, side]) => {
+        const [dx, dy] = CONNECTION_OFFSETS[side]
+        return neighbor.x === boiler.x + x + dx && neighbor.y === boiler.y + y + dy
+      })
+      expect(directions(neighbor, [boiler])).toEqual(expectedPort ? [(expectedPort[2] + 2) % 4] : [])
+    }
+  })
+
   it.each<Prototype>(['pipe', 'heat-pipe', 'stone-wall'])(
     'handles every isolated, end, straight, corner, T and crossing arrangement for %s', (prototype) => {
       const target = entity(prototype, -4, -3)

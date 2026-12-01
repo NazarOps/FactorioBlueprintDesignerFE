@@ -218,7 +218,8 @@ test('pipes, heat pipes and walls connect through runs and junctions, with disti
 })
 
 test('fixed pump ports join pipes while unconnected sides stay closed', async ({ page }) => {
-  await start(page)
+  // Inspect connection geometry without opaque artwork covering a closed side.
+  await start(page, true)
   await palette(page, 'pump')
   await rotate(page)
   await clickTile(page, 0, 0)

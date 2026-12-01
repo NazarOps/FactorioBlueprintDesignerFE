@@ -28,6 +28,7 @@ export const EntityInspector = () => {
             <dt className="text-muted">Footprint</dt><dd>{size?.width} × {size?.height}</dd>
           </dl>
           <p className="mb-3 text-xs text-muted">Drag on the grid, or focus the grid and use arrow keys to move one tile.</p>
+          {entity.prototype === 'boiler' && <p className="mb-3 text-xs text-muted">Water pipes attach to the two side ports; steam leaves through the forward outlet. Ports rotate with the boiler.</p>}
           {!definition.rotatable && <p className="mb-3 text-xs text-muted">{entity.prototype === 'assembling-machine-1'
             ? 'Assembling machine 1 has no fluid connections and cannot rotate.'
             : ['assembling-machine-2', 'assembling-machine-3', 'biochamber', 'foundry', 'electromagnetic-plant', 'cryogenic-plant'].includes(entity.prototype)

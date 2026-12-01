@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Point, Sprite, Texture } from 'pixi.js'
+import { Application, Container, Graphics, Point, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Entity } from '../../blueprints'
 import { ENTITY_CATALOG } from '../domain/entityCatalog'
 import { getSpriteAsset } from './spriteAssets'
@@ -12,6 +12,8 @@ import { drawTransportBelt } from './drawTransportBelt'
 import { connectedPorts, isConnectedTile } from '../domain/entityConnections'
 import type { ConnectedPorts } from '../domain/entityConnections'
 import { drawConnectedEntity, drawConnectionAdapters } from './drawConnectedEntity'
+import { entitySpriteLayout } from './spriteGeometry'
+import { connectionArtworkTurns } from '../domain/entityArtwork'
 
 const TILE_SIZE = 40
 const MIN_ZOOM = 0.3
@@ -44,9 +46,20 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   world.addChild(grid, entitiesLayer, overlay)
   app.stage.addChild(world)
   const textures = new Map<string, Texture>()
+  const ownedTextures: Texture[] = []
   for (const prototype of Object.keys(ENTITY_CATALOG) as Entity['prototype'][]) {
     const asset = getSpriteAsset(prototype)
-    if (asset) textures.set(prototype, Texture.from(asset.image))
+    if (asset) {
+      const source = Texture.from(asset.image)
+      // Linear sampling bleeds transparent pixels from outside a cropped frame
+      // back into its edge. Nearest sampling keeps adjacent pixel-art tiles solid.
+      source.source.scaleMode = 'nearest'
+      const bounds = asset.bounds
+      const texture = new Texture({ source: source.source,
+        frame: new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) })
+      textures.set(prototype, texture)
+      ownedTextures.push(texture)
+    }
   }
   let hover: Tile | null = null
   let drag: Drag | null = null
@@ -69,30 +82,32 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
   const hitAt = (tile: Tile) => activeBlueprint(useEditorStore.getState())?.entities
     .findLast((entity) => containsTile(entity, tile.x, tile.y))
 
-  const addConnectedArtwork = (container: Container, texture: Texture | undefined, rotation: number) => {
-    if (!texture) return
+  const createArtwork = (entity: Entity, texture: Texture, parentRotation = 0) => {
+    const layout = entitySpriteLayout(entity, texture.width, texture.height, TILE_SIZE)
     const sprite = new Sprite(texture)
     sprite.anchor.set(0.5)
-    sprite.width = TILE_SIZE * 0.9
-    sprite.height = TILE_SIZE * 0.9
-    sprite.rotation = rotation
-    container.addChild(sprite)
+    sprite.width = layout.width
+    sprite.height = layout.height
+    sprite.rotation = layout.rotation - parentRotation
+    return sprite
   }
 
   const drawEntity = (entity: Entity, belts: BeltIndex, connections: ConnectedPorts) => {
     const texture = textures.get(entity.prototype)
     if (isTransportBelt(entity.prototype)) {
       const container = drawTransportBelt(entity, beltShape(entity, belts), TILE_SIZE, beltInputs(entity, belts))
-      // Supplied belt icons point east; the track container is oriented north
-      // before applying the entity direction. Preserve the original artwork.
-      addConnectedArtwork(container, texture, -Math.PI / 2)
+      if (texture) container.addChild(createArtwork(entity, texture, container.rotation))
       entitiesLayer.addChild(container)
       return
     }
     const ports = connections.get(entity.id) ?? []
     if (isConnectedTile(entity.prototype)) {
       const container = drawConnectedEntity(entity, ports, TILE_SIZE)
-      addConnectedArtwork(container, texture, directionForPrototype(entity.prototype, entity.direction) * Math.PI / 2)
+      if (texture) {
+        const sprite = createArtwork(entity, texture)
+        sprite.rotation += connectionArtworkTurns(entity.prototype, ports) * Math.PI / 2
+        container.addChild(sprite)
+      }
       entitiesLayer.addChild(container)
       return
     }
@@ -110,13 +125,8 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     shape.roundRect(w * 0.25, h * 0.25, w * 0.5, h * 0.5, 2).fill({ color: definition.color, alpha: 0.65 })
     container.addChild(shape)
     if (texture) {
-      const sprite = new Sprite(texture)
-      sprite.anchor.set(0.5)
+      const sprite = createArtwork(entity, texture)
       sprite.position.set(w / 2, h / 2)
-      const side = Math.min(w, h) * 0.79
-      sprite.width = side
-      sprite.height = side
-      sprite.rotation = direction * Math.PI / 2
       container.addChild(sprite)
     }
     // Only directional entities have an orientation to display.
@@ -355,5 +365,6 @@ export const createBlueprintRenderer = async (host: HTMLElement, signal: AbortSi
     canvas.removeEventListener('wheel', handleWheel)
     canvas.removeEventListener('contextmenu', preventMenu)
     app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true })
+    for (const texture of ownedTextures) texture.destroy()
   }
 }
