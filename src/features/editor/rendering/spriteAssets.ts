@@ -3,11 +3,14 @@ import type { Prototype } from '../../blueprints'
 import { entitySpriteUrl } from '../domain/entityCatalog'
 import { loadSpriteCache, saveSpriteCache } from '../storage/spriteCache'
 import type { SpriteBlobs } from '../storage/spriteCache'
+import { opaqueSpriteBounds } from './spriteGeometry'
+import type { SpriteBounds } from './spriteGeometry'
 
-type SpriteAsset = { readonly url: string; readonly image: HTMLImageElement }
+type SpriteAsset = { readonly url: string; readonly image: HTMLImageElement; readonly bounds: SpriteBounds }
 type SpriteProgress = { readonly completed: number; readonly total: number; readonly stage: string }
 const SPRITE_CONCURRENCY = 6
 const sprites = new Map<Prototype, SpriteAsset>()
+let inspectionCanvas: HTMLCanvasElement | undefined
 
 export const getSpriteAsset = (prototype: Prototype): SpriteAsset | undefined => sprites.get(prototype)
 
@@ -17,7 +20,18 @@ const decodeSprite = async (blob: Blob): Promise<SpriteAsset> => {
   image.src = url
   try {
     await image.decode()
-    return { url, image }
+    // Pixel inspection is synchronous after decode, so all loader workers can
+    // reuse one CPU-backed canvas instead of creating many GPU readback targets.
+    const canvas = inspectionCanvas ??= document.createElement('canvas')
+    if (canvas.width !== image.naturalWidth) canvas.width = image.naturalWidth
+    if (canvas.height !== image.naturalHeight) canvas.height = image.naturalHeight
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) throw new Error('Sprite pixel inspection is unavailable.')
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0)
+    const bounds = opaqueSpriteBounds(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)
+    if (!bounds) throw new Error('Sprite has no visible pixels.')
+    return { url, image, bounds }
   } catch (error) {
     URL.revokeObjectURL(url)
     throw error
